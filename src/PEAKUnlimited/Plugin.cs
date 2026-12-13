@@ -76,19 +76,9 @@ public partial class Plugin : BaseUnityPlugin
         _harmony.PatchAll(typeof(LeaveLobbyPatch));
         UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info,DebugLogType.PatchingLogic,"Player connection log patches successful!");
         
-        //Possibly help with broken audio bug?
-        if (ConfigurationHandler.ConfigVoiceFix.Value)
-        {
-            _harmony.PatchAll(typeof(CharacterVoiceHandlerStartPatch));
-            _harmony.PatchAll(typeof(CharacterVoiceHandlerUpdatePatch));
-            _harmony.PatchAll(typeof(PlayerHandlerAssignMixerGroupPatch));
-        
-            UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info, DebugLogType.PatchingLogic, "Audio patches enabled!");
-        }
-        else
-        {
-            UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info, DebugLogType.PatchingLogic, "Audio patches disabled.");
-        }
+        //Voice for 6+ players: only steps in when the game runs out of voice groups; the setting is read live
+        _harmony.PatchAll(typeof(PlayerHandlerAssignMixerGroupPatch));
+        UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info, DebugLogType.PatchingLogic, "Voice patches successful!");
         
         //Disable vanilla marshmallow patch
         _harmony.PatchAll(typeof(SingleItemSpawnerTrySpawnItemsPatch));
@@ -136,7 +126,8 @@ public partial class Plugin : BaseUnityPlugin
             WithNote(Option.Bool("Lobby Details", ConfigurationHandler.ConfigLobbyDetails, disabledReason: OnIsland), "Lists these settings in the join log when the lobby starts"),
             WithNote(Option.Int("Cheat Campfire Food", ConfigurationHandler.ConfigCheatExtraMarshmallows, 0, 30, disabledReason: OnIsland, format: v => v == 0 ? "OFF" : v.ToString()), "Fixed amount of food at every campfire, with or without Extra Campfire Food. OFF uses one per player"),
             WithNote(Option.Int("Cheat Backpacks", ConfigurationHandler.ConfigCheatExtraBackpacks, 0, 10, disabledReason: () => OnIsland() ?? (ConfigurationHandler.ConfigExtraBackpacks.Value ? null : "turn on Extra Backpacks first"), format: v => v == 0 ? "OFF" : v.ToString()), "Fixed number of backpacks. OFF scales with players"),
-            WithNote(Option.Bool("Experimental: Fix Voice Chat", ConfigurationHandler.ConfigVoiceFix, disabledReason: InLobby), "Takes effect after restarting the game"),
+            WithNote(Option.Bool("Voice Fix for 6+ Players", ConfigurationHandler.ConfigVoiceFix),
+                "The game has 4 voice groups; from the 5th other player on, voices share one. Applies to players who load in after the change"),
             WithNote(Option.Bool("Experimental: All Scouts in Helicopter", ConfigurationHandler.ConfigAllScoutsHelicopter, disabledReason: InLobby), "Puts every living scout in the helicopter at the end"),
             Option.InputAction("Menu Key", ConfigurationHandler.ConfigMenuKey),
             MenuState(WithNote(Option.Int("Profile", ConfigurationHandler.ConfigProfileSlot, 1, ProfileStore.SlotCount,

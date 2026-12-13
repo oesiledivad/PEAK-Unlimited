@@ -20,6 +20,7 @@ Introducing, "PEAK Unlimited", a mod for PEAK which raises the lobby max player 
 - Increases the backpack spawn rate in line with the original balance
 - Puts more items in luggage for lobbies above 4 players (Luggage Loot Scaling)
 - Spawns marshmallows for late joiners!
+- Fixes voice in lobbies of 6 or more: the game only has 4 voice groups, so players past the 4th other player lost their volume slider
 
 ## Configuration
 - Open the in-game menu with F2 (main menu, or a lobby you host). Every option can be changed there.

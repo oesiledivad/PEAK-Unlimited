@@ -223,8 +223,8 @@ public class ConfigurationHandler
         (
             "Experimental",
             "VoiceFix",
-            false,
-            "Fixes voice chat issues with >4 players. Experimental, restart game if changed."
+            true,
+            "The game has 4 voice groups. In lobbies of 6 or more, players past the 4th other player get no group, so their voice skips the voice mixer and ignores their volume slider. This puts them in a shared group. Only affects those players; no restart needed."
         );
         Plugin.Logger.LogInfo("ConfigurationHandler: Voice fix enabled: " + ConfigVoiceFix.Value);
         
