@@ -31,7 +31,7 @@ You need PEAK on Steam, on Windows. Close the game before you start.
 2. **Install BepInEx 5.** Download [BepInEx_win_x64_5.4.23.3.zip](https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.3/BepInEx_win_x64_5.4.23.3.zip) and extract it into the PEAK folder, so `winhttp.dll`, `doorstop_config.ini` and a `BepInEx` folder sit next to `PEAK.exe`.
 3. **Run PEAK once and close it.** BepInEx creates its `plugins` and `config` folders on that first launch. On Linux (Proton), set the launch option `WINEDLLOVERRIDES="winhttp=n,b" %command%` first.
 4. **Install DearImGuiInjection.** The settings menu needs it. Download it with "Manual Download" on its [Thunderstore page](https://thunderstore.io/c/peak/p/penswer/DearImGuiInjection/) and put its files in `BepInEx\plugins\DearImGuiInjection\`. If the zip holds a `plugins` folder, copy what is inside that folder. When you are done, `BepInEx\plugins\DearImGuiInjection\DearImGuiInjection.dll` exists.
-5. **Install PEAK Unlimited.** Download `PEAK_Unlimited-<version>.zip` from the [latest release](https://github.com/oesiledivad/PEAK-Unlimited/releases/latest) and copy `PEAKUnlimited.dll` from it into `BepInEx\plugins\`. The other files in the zip aren't needed.
+5. **Install PEAK Unlimited.** Download `PEAKUnlimited.dll` from the [latest release](https://github.com/oesiledivad/PEAK-Unlimited/releases/latest) and put it in `BepInEx\plugins\`.
 6. **Start PEAK.** On the main menu, press F2: the settings window opens.
 
 The folder ends up like this:
