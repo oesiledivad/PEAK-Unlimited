@@ -21,6 +21,7 @@ public class ConfigurationHandler
     public ConfigEntry<int> ConfigCheatExtraMarshmallows;
     public ConfigEntry<bool> ConfigExtraBackpacks;
     public ConfigEntry<int> ConfigCheatExtraBackpacks;
+    public ConfigEntry<float> ConfigBackpacksPerExtraPlayer;
     public ConfigEntry<string> ConfigVisibleLogTypes;
     public ConfigEntry<float> ConfigHotDogChance;
     public ConfigEntry<string> ConfigMenuKey;
@@ -132,6 +133,16 @@ public class ConfigurationHandler
             "Controls whether additional backpacks have a chance to be spawned for extra players"
         );
         Plugin.Logger.LogInfo("ConfigurationHandler: Extra backpacks enabled: " + ConfigExtraBackpacks.Value);
+
+        ConfigBackpacksPerExtraPlayer = _config.Bind
+        (
+            "General",
+            "BackpacksPerExtraPlayer",
+            0.25f,
+            "Extra backpacks per campfire for each player above 4, when ExtraBackpacks is on. 0.25 means one more backpack for every 4 extra players; fractions are a chance of one more. Range: 0-1"
+        );
+        ConfigBackpacksPerExtraPlayer.Value = Mathf.Clamp(ConfigBackpacksPerExtraPlayer.Value, 0f, 1f);
+        Plugin.Logger.LogInfo("ConfigurationHandler: Backpacks per extra player: " + ConfigBackpacksPerExtraPlayer.Value);
 
         ConfigVisibleLogTypes = _config.Bind(
             "General",

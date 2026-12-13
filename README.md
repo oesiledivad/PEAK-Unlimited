@@ -29,6 +29,7 @@ Introducing, "PEAK Unlimited", a mod for PEAK which raises the lobby max player 
 - Configuration file: (steam directory)\PEAK\BepInEx\config\PEAKUnlimited.cfg
 - Extra campfire food (marshmallows and hot dogs) may be turned off (it is on by default).
 - The default max is 20. Lower it if you know you won't be playing with that many people.
+- Backpacks per Extra Player sets how fast backpacks scale with players above 4 (0.25 = one more per campfire for every 4 extra players).
 - Can override the number of marshmallows and backpacks to a fixed value.
 
 ## Building

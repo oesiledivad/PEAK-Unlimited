@@ -20,6 +20,8 @@
 * Restore defaults confirmation expires after 3 seconds
 * Same names for campfire food and the kiosk lock in the menu and the join log
 * Normal marshmallow respawn messages are logged as info instead of errors
+* Late-join campfire food keeps the vanilla cap of 4 when Extra Campfire Food is off
+* New setting: Backpacks per Extra Player (default 0.25, the old fixed rate)
 
 ### 2.7.2 to 4.0.0
 

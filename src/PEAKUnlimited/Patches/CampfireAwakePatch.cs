@@ -78,19 +78,13 @@ public class CampfireAwakePatch
         int number = 0;
         if (numberOfExtraPlayers > 0)
         {
-            double backpackNumber = numberOfExtraPlayers * 0.25;
-
-            if (backpackNumber % 4 == 0)
+            // Whole backpacks always spawn; the fraction left over is the chance of one more.
+            double backpackNumber = numberOfExtraPlayers * Plugin.ConfigurationHandler.ConfigBackpacksPerExtraPlayer.Value;
+            number = (int)backpackNumber;
+            double remainder = backpackNumber - number;
+            if (remainder > 0 && Random.Range(0f, 1f) < remainder)
             {
-                number = (int)backpackNumber;
-            }
-            else
-            {
-                number = (int)backpackNumber;
-                if (Random.Range(0f, 1f) <= backpackNumber - number)
-                {
-                    number++;
-                }
+                number++;
             }
         }
         UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info,DebugLogType.BackpackLogic,"Backpackification enabled and starting! 3");
