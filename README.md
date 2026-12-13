@@ -1,28 +1,19 @@
 # PEAK Unlimited
 
-> This is a fork of [PEAK Unlimited by glarmer](https://github.com/glarmer/PEAK-Unlimited), maintained at [oesiledivad/PEAK-Unlimited](https://github.com/oesiledivad/PEAK-Unlimited). It adds a new settings menu, loot scaling and the other changes in the [changelog](CHANGELOG.md). Where this page says "I" or "my" (Ko-fi, Discord, commissions, other mods), that is glarmer speaking. Please report bugs in this fork to its [GitHub issues](https://github.com/oesiledivad/PEAK-Unlimited/issues), not to glarmer.
+A personal fork of the PEAK Unlimited mod for PEAK. It raises the lobby's player limit above 4 and scales food, backpacks and luggage loot to match. This fork rewrites the settings menu and adds the loot preview, profiles, a player list and the other changes in the [changelog](CHANGELOG.md).
 
-Have more than 4 climbing-enthusiast friends? Want to scale the PEAKs with all of them? Well have I got the solution for you... <br>
+Only the host needs the mod. Guests who also install it get the fixed end screen and can read the host's settings.
 
-![peakunlimited2](https://glarmer.xyz/images/head.png)
-
-Introducing, "PEAK Unlimited", a mod for PEAK which raises the lobby max player count so that you may play with all of your friends, only the host needs to have this mod! 
-
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Q5Q7IFRUH)
-
-- Did you know? You can get help from myself via my [Discord server](https://discord.gg/cjzWT37abR)!
-
-## Features:
-- Raises the Max Player Count
-- Adds extra marshmallows for all your friends! 
-- Configurable via in game menu (F2 to Open) or via an easy to use config file!
-- Fixes the end screen (non-hosts can optionally download to also have a fixed end screen)
-- Allows the host to press "Next" for the whole lobby on the end screen
-- Optionally lock the starting kiosk so only the host can start the game!
-- Increases the backpack spawn rate in line with the original balance
-- Puts more items in luggage for lobbies above 4 players (Luggage Loot Scaling), or a fixed number more in every piece at any lobby size (Cheat Luggage Items)
-- Spawns marshmallows for late joiners!
-- Fixes voice in lobbies of 6 or more: the game only has 4 voice groups, so players past the 4th other player lost their volume slider
+## Features
+- Raises the max player count (default 20, up to 30)
+- Extra campfire food, so every player gets a marshmallow or hot dog
+- More backpacks at each campfire for players above 4
+- More items in luggage for players above 4 (Luggage Loot Scaling), or a fixed number more at any lobby size (Cheat Luggage Items)
+- Campfire food for players who join mid-run
+- Fixes the end screen, and lets the host press "Next" for the whole lobby
+- Optionally locks the starting kiosk so only the host can start the run
+- Fixes voice in lobbies of 6 or more: the game has only 4 voice groups, so players past the 4th other player lost their volume slider
+- Settings menu in game (F2), plus a config file
 
 ## Settings menu
 
@@ -32,26 +23,59 @@ Introducing, "PEAK Unlimited", a mod for PEAK which raises the lobby max player 
 
 ![The Loot page: backpack and luggage settings, with a preview of what each campfire and piece of luggage gets](docs/images/menu-loot.png)
 
+## Manual installation
+
+You need PEAK on Steam, on Windows. Close the game before you start.
+
+1. **Find the game folder.** In Steam, right-click PEAK > Manage > Browse local files. The folder that opens holds `PEAK.exe`; this guide calls it the PEAK folder.
+2. **Install BepInEx 5.** Download [BepInEx_win_x64_5.4.23.3.zip](https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.3/BepInEx_win_x64_5.4.23.3.zip) and extract it into the PEAK folder, so `winhttp.dll`, `doorstop_config.ini` and a `BepInEx` folder sit next to `PEAK.exe`.
+3. **Run PEAK once and close it.** BepInEx creates its `plugins` and `config` folders on that first launch. On Linux (Proton), set the launch option `WINEDLLOVERRIDES="winhttp=n,b" %command%` first.
+4. **Install DearImGuiInjection.** The settings menu needs it. Download it with "Manual Download" on its [Thunderstore page](https://thunderstore.io/c/peak/p/penswer/DearImGuiInjection/) and put its files in `BepInEx\plugins\DearImGuiInjection\`. If the zip holds a `plugins` folder, copy what is inside that folder. When you are done, `BepInEx\plugins\DearImGuiInjection\DearImGuiInjection.dll` exists.
+5. **Install PEAK Unlimited.** Download `PEAK_Unlimited-<version>.zip` from the [latest release](https://github.com/oesiledivad/PEAK-Unlimited/releases/latest) and copy `PEAKUnlimited.dll` from it into `BepInEx\plugins\`. The other files in the zip aren't needed.
+6. **Start PEAK.** On the main menu, press F2: the settings window opens.
+
+The folder ends up like this:
+
+```
+PEAK\
+  PEAK.exe
+  winhttp.dll
+  doorstop_config.ini
+  BepInEx\
+    config\PEAKUnlimited.cfg        (created on the first launch with the mod)
+    plugins\
+      PEAKUnlimited.dll
+      DearImGuiInjection\
+        DearImGuiInjection.dll
+        ImGui.NET.dll
+        cimgui.dll
+        ...
+```
+
+**Checking it loaded.** If F2 does nothing, open `BepInEx\LogOutput.log` and search for `PEAKUnlimited`. `Loading [PEAKUnlimited` followed by the version means it loaded. `missing dependencies` next to it means DearImGuiInjection isn't in place (step 4). No mention at all means the DLL is in the wrong folder, or BepInEx isn't running (steps 2 and 3).
+
+**Updating.** Close the game and replace `PEAKUnlimited.dll` with the new one. Your settings in `BepInEx\config\PEAKUnlimited.cfg` are kept.
+
+**Uninstalling.** Delete `BepInEx\plugins\PEAKUnlimited.dll`, and `BepInEx\config\PEAKUnlimited*.cfg` if you don't want to keep the settings. To remove every mod, delete `winhttp.dll` and the `BepInEx` folder.
+
 ## Configuration
-- Open the in-game menu with F2 (main menu, or a lobby you host). Every option can be changed there.
-- The menu is drawn with [DearImGuiInjection](https://thunderstore.io/c/peak/p/penswer/DearImGuiInjection/), which is now a required dependency. It is a window you can move and resize, with a page list on the left: Lobby, Campfires, Loot, Voice, Experimental, Profiles, Players and Menu. While it is open, the game's menus behind it don't react to clicks.
-- Click, or use Tab and the arrow keys with Space, to change settings. Sliders move with Left/Right when focused. A Reset button appears next to every setting that differs from its default. Hovering or focusing a setting shows its default and when it takes effect. Escape, the menu key or the Close button closes it. It opens on its own, without the DearImGuiInjection cursor key, so it never shows other mods' ImGui windows.
-- Settings changed from their default get a Reset button. The line at the bottom of the window shows each setting's default, when a change takes effect, and why a setting is locked (for example, food and backpack options can't change mid-run).
+- Open the menu with F2 on the main menu or in a lobby you host. Every option can be changed there.
+- The window moves and resizes, with a page list on the left: Lobby, Campfires, Loot, Voice, Experimental, Profiles, Players and Menu. While it is open, the game's menus behind it don't react to clicks.
+- Click, or use Tab and the arrow keys with Space, to change settings. Sliders move with Left/Right when focused. Escape, the menu key or the Close button closes the window. It opens on its own, without the DearImGuiInjection cursor key, so it never shows other mods' ImGui windows.
+- A Reset button appears next to every setting that differs from its default. The line at the bottom of the window shows a setting's default, when a change takes effect, and why a setting is locked (food and backpack options can't change mid-run).
 - "Restore defaults" resets everything that isn't locked (press it again within 3 seconds to confirm).
-- The menu key can be rebound from the menu or the configuration file.
-- The Loot page shows what each campfire and piece of luggage gets at the current lobby size (or a full lobby, outside one) and, for the host, what was spawned this run: campfires, food, extra backpacks and extra luggage items.
-- The Players page lists the players in the lobby: who is host, who runs PEAK Unlimited and which version. Players without the mod won't see the fixed end screen.
-- As a guest, the menu key shows the host's settings read-only, if both of you run this fork's PEAK Unlimited 4.1 or newer.
-- Configuration file: (steam directory)\PEAK\BepInEx\config\PEAKUnlimited.cfg
-- Extra campfire food (marshmallows and hot dogs) may be turned off (it is on by default).
-- Max Players can be changed inside a lobby you host and applies right away (never below the players already in it; the menu shows the lobby's real limit next to the setting when they differ).
-- The default max is 20. Lower it if you know you won't be playing with that many people.
+- The menu key can be rebound from the Menu page or the config file.
+- The Loot page shows what each campfire and piece of luggage gets at the current lobby size (or a full lobby, outside one) and, for the host, what was spawned this run.
+- The Players page lists the players in the lobby: who is host, who runs PEAK Unlimited and which version. Players without the mod don't get the fixed end screen.
+- As a guest, the menu key shows the host's settings read-only, if both of you run this fork at 4.1 or newer.
+- Max Players can be changed inside a lobby you host and applies right away, never below the players already in it.
 - Backpacks per Extra Player sets how fast backpacks scale with players above 4 (0.25 = one more per campfire for every 4 extra players).
-- Can override the number of marshmallows, backpacks and extra luggage items with a fixed value (the Cheat settings).
-- Profiles: in the Profiles page, pick a slot (1-3), then use "Save Settings to Profile" or "Load Settings from Profile". Profiles keep every setting except the menu key, and live in BepInEx\config as PEAKUnlimited.profile1.cfg to profile3.cfg. Loading leaves settings that are locked at that moment unchanged.
+- The Cheat settings fix the number of campfire food, backpacks or extra luggage items, whatever the lobby size.
+- Profiles: on the Profiles page, pick a slot (1-3), then save to it or load from it. Profiles keep every setting except the menu key and live in `BepInEx\config` as `PEAKUnlimited.profile1.cfg` to `profile3.cfg`.
+- Config file: `BepInEx\config\PEAKUnlimited.cfg` in the PEAK folder.
 
 ## Building
-Requires the .NET SDK and an installed copy of PEAK. The project finds the game in the usual Steam library folders; if yours is somewhere else, pass it in:
+Requires the .NET SDK and an installed copy of PEAK with BepInEx and DearImGuiInjection. The project finds the game in the usual Steam library folders; if yours is somewhere else, pass it in:
 
 ```
 dotnet build src/PEAKUnlimited/PEAKUnlimited.csproj -c Release -p:PeakDir="D:\Games\PEAK"
@@ -59,59 +83,9 @@ dotnet build src/PEAKUnlimited/PEAKUnlimited.csproj -c Release -p:PeakDir="D:\Ga
 
 Add `-p:Deploy=true` to copy the built DLL into `BepInEx\plugins`. You can also set the `PEAK_DIR` environment variable instead of `-p:PeakDir`.
 
-## My other mods
+## Notes
+- Large lobbies need more CPU, memory and bandwidth, so the game can get less stable as the player count grows.
+- If something breaks, remove the mods and try again before blaming the game. Bugs in this fork go to its [GitHub issues](https://github.com/oesiledivad/PEAK-Unlimited/issues).
 
-- [Hide and PEAK](https://thunderstore.io/c/peak/p/glarmer/Hide_and_PEAK_/) - Adds a Hide and Seek gamemode to PEAK!
-- [Voice Volume Saver](https://thunderstore.io/c/peak/p/glarmer/PEAK_Voice_Volume_Saver/) - Saves the volume of all your friends, no more adjusting their volume every time you load in!
-- [Discplacement](https://thunderstore.io/c/peak/p/glarmer/Discplacement/) - Turns the frisbee into a teleportation device with various balance settings
-- [Badges for Boba's Hats](https://thunderstore.io/c/peak/p/glarmer/Badges_For_Bobas_Hats/) - Adds badges so you can earn boba's hats!
-- [PEAK Unbound](https://thunderstore.io/c/peak/p/glarmer/PEAK_Unbound/) - Allows you to rebind your keys
-
-## Commissions
-Did you know I take commissions? Contact me on discord @glarmer if you'd like to discuss! Alternatively reach out to me via my [Discord server](https://discord.gg/cjzWT37abR). Note: All commissions must go through PayPal for the safety of you as a buyer and me as a seller.
-
-## Manual Installation
-Only the host needs to install! Automatic installation via Gale or R2ModMan is recommended!
-
-1.) Download Bepinex from [here](https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.3/BepInEx_win_x64_5.4.23.3.zip) <br>
-2.) Extract the contents of that zip into your game directory (default: C:\Program Files (x86)\Steam\steamapps\common\PEAK) resulting in a folder that has the following files: <br>
-![image](https://github.com/user-attachments/assets/403d9a1d-16a4-409c-a046-bc56141ac0ca) <br>
-3.) Start the game and close it again, this does the first time set up for Bepinex. <br>
-- Linux users: set the launch option `WINEDLLOVERRIDES="winhttp=n,b" %command%` before running the game.
-  
-4.) Install [DearImGuiInjection](https://thunderstore.io/c/peak/p/penswer/DearImGuiInjection/) the same way, extracting it into its own folder in ...\PEAK\BepInEx\plugins. The menu needs it. <br>
-5.) Download the PEAK_Unlimited zip from this fork's [GitHub releases](https://github.com/oesiledivad/PEAK-Unlimited/releases) and extract PEAKUnlimited.dll into ...\PEAK\BepInEx\plugins. <br>
-6.) Run the game <br>
-
-## Important
-- DO NOT UNDER ANY CIRCUMSTANCE COMPLAIN ABOUT BUGS TO THE DEVELOPERS WHILE USING MODS. UNINSTALL MODS IF YOU ENCOUNTER BUGS AND THEN REPORT THEM IF THEY ARE STILL PRESENT.
-- Please search the PEAK Steam discussions if you face bugs as they are possibly caused by the game and not the mod. If you continue to experience issues then please reach out via the GitHub issues.
-- Game may become unstable with high number of players as it requires more system resources.
-
-Official pages for this fork:
-- GitHub: https://github.com/oesiledivad/PEAK-Unlimited/
-
-Official pages for the original mod by glarmer:
-- Thunderstore: https://thunderstore.io/c/peak/p/glarmer/PEAK_Unlimited/
-- GitHub: https://github.com/glarmer/PEAK-Unlimited/
-- Nexus: https://www.nexusmods.com/peak/mods/37
-
-Any other site may contain malware. Please make sure to download from one of these.
-
-## Help
-- You can find your PEAK folder by **right clicking the game in your Steam library** then > **Manage** > **Browse Local Files**
-- You can get help from myself via my [Discord server](https://discord.gg/cjzWT37abR)!
-- Please report issues with this fork to [its GitHub issues](https://github.com/oesiledivad/PEAK-Unlimited/issues). Issues with the original mod go to [glarmer's GitHub](https://github.com/glarmer/PEAK-Unlimited/) or the [steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3501916945&tscn=1750268995).
-
-## Images
-- Here are some fun pictures using the mod
-
-
-![peakunlimited1](https://glarmer.xyz/images/1mNyvy8.png)
-
-![peakunlimited1](https://glarmer.xyz/images/9pnQpW8.png)
-
-![peakunlimited1](https://glarmer.xyz/images/W5183qL.png)
-
-#### Yogscast Using PEAK Unlimited (Click for video!)
-[![Yogscast Playing PEAK with PEAK Unlimited](https://img.youtube.com/vi/qvD8aKm7lH8/0.jpg)](https://youtu.be/qvD8aKm7lH8)
+## License
+GPL-3.0, like the mod it forks. See [LICENSE](LICENSE).
