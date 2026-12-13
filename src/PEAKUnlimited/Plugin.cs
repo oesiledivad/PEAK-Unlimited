@@ -8,6 +8,7 @@ using PEAKUnlimited.Configuration;
 using PEAKUnlimited.LobbyMenu;
 using PEAKUnlimited.Patches;
 using PEAKUnlimited.Patches.Voice;
+using PEAKUnlimited.Util;
 using PEAKUnlimited.Util.Debugging;
 using Photon.Pun;
 using Photon.Realtime;
@@ -33,6 +34,7 @@ public partial class Plugin : BaseUnityPlugin
     public static bool HasHostStarted = false;
 
     private ModConfigurationUI _modConfigurationUIComponent;
+    private List<Option> _options = new();
     private GameObject _modUIGameObject;
 
     private void Awake()
@@ -109,7 +111,7 @@ public partial class Plugin : BaseUnityPlugin
         string? InLobby() => PhotonNetwork.InRoom ? "leave the lobby to change this" : null;
         string? OnIsland() => PhotonNetwork.InRoom && GameHandler.IsOnIsland ? "can't be changed during a run" : null;
         const string NextRun = "Applies from the next run";
-        _modConfigurationUIComponent.Init(new List<Option>
+        _options = new List<Option>
         {
             WithNote(Option.Int("Max Players", ConfigurationHandler.ConfigMaxPlayers, 1, 30, disabledReason: InLobby), "Applies to the next lobby you host"),
             WithNote(Option.Bool("Extra Backpacks", ConfigurationHandler.ConfigExtraBackpacks, disabledReason: OnIsland), NextRun),
@@ -126,7 +128,8 @@ public partial class Plugin : BaseUnityPlugin
             WithNote(Option.Bool("Experimental: Fix Voice Chat", ConfigurationHandler.ConfigVoiceFix, disabledReason: InLobby), "Takes effect after restarting the game"),
             WithNote(Option.Bool("Experimental: All Scouts in Helicopter", ConfigurationHandler.ConfigAllScoutsHelicopter, disabledReason: InLobby), "Puts every living scout in the helicopter at the end"),
             Option.InputAction("Menu Key", ConfigurationHandler.ConfigMenuKey)
-        });
+        };
+        _modConfigurationUIComponent.Init(_options);
         
         #if DEBUG
         Logger.LogInfo("Debug patches!");
@@ -148,9 +151,13 @@ public partial class Plugin : BaseUnityPlugin
         {
             if (CanOpenMenu())
                 ModConfigurationUI.Instance.ToggleMenu();
-            else
-                ModConfigurationUI.Instance.ShowNotice("PEAK Unlimited settings can only be changed by the host, or from the main menu");
+            else if (!ModConfigurationUI.Instance.OpenHostSettings())
+                ModConfigurationUI.Instance.ShowNotice(PhotonNetwork.InRoom
+                    ? "This lobby's host isn't running PEAK Unlimited 4.0 or newer, so their settings can't be shown"
+                    : "PEAK Unlimited settings can only be changed by the host, or from the main menu");
         }
+
+        HostSettings.Tick(_options);
 
         #if DEBUG
         // Friend lobby menu prototype, not finished yet.
@@ -176,6 +183,8 @@ public partial class Plugin : BaseUnityPlugin
     private static bool CanOpenMenu()
     {
         if (ModConfigurationUI.Instance != null && ModConfigurationUI.Instance.isOpen) return true;
+        // In an online room only the master client's settings apply; isHost can be left over from an earlier lobby.
+        if (PhotonNetwork.InRoom && !PhotonNetwork.OfflineMode) return PhotonNetwork.IsMasterClient;
         if (PlayerConnectionLogAwakePatch.isHost) return true;
         var presence = GameHandler.GetService<RichPresenceService>();
         return presence != null && presence._presence.State == RichPresenceState.Status_MainMenu;

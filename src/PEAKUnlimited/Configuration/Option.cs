@@ -38,6 +38,9 @@ public class Option
 
     public bool IsDisabled() => DisabledReason() != null;
 
+    /// <summary>Personal settings (like the menu key) are not shown to guests.</summary>
+    public bool IsSharedWithGuests => Type != OptionType.InputAction;
+
     private ConfigEntryBase? Entry => (ConfigEntryBase?)BoolEntry ?? (ConfigEntryBase?)IntEntry ?? (ConfigEntryBase?)FloatEntry ?? StringEntry;
 
     public bool IsDefault => Entry == null || Equals(Entry.BoxedValue, Entry.DefaultValue);

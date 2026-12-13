@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using PEAKUnlimited.Util;
 
 namespace PEAKUnlimited.Configuration;
 
@@ -20,12 +21,20 @@ public class ModConfigurationUI : MenuWindow
 
     private List<Option> _options = new();
 
+    // Read-only view of the host's settings, for guests.
+    private bool _readOnly;
+    private List<(string Label, string Value)> _hostRows = new();
+    private string _hostVersion = "";
+    private string? _hostPayload;
+
+    private int RowCount => _readOnly ? _hostRows.Count : _options.Count;
+
     // Keyboard focus runs over the rows, then the three buttons under them.
     private int _focus;
-    private int FocusRestore => _options.Count;
-    private int FocusSmaller => _options.Count + 1;
-    private int FocusLarger => _options.Count + 2;
-    private int FocusCount => _options.Count + 3;
+    private int FocusRestore => RowCount;
+    private int FocusSmaller => RowCount + 1;
+    private int FocusLarger => RowCount + 2;
+    private int FocusCount => RowCount + 3;
 
     private Option? _bindingTarget;
     private string? _pendingGameKey;
@@ -112,9 +121,27 @@ public class ModConfigurationUI : MenuWindow
     public void ToggleMenu()
     {
         if (isOpen)
+        {
             Close();
-        else
-            Open();
+            return;
+        }
+
+        _readOnly = false;
+        _focus = 0;
+        Open();
+    }
+
+    /// <summary>Opens the menu read-only with the settings the host published, if there are any.</summary>
+    public bool OpenHostSettings()
+    {
+        string? payload = HostSettings.ReadFromRoom();
+        if (!HostSettings.TryParse(payload, out _hostVersion, out _hostRows)) return false;
+
+        _hostPayload = payload;
+        _readOnly = true;
+        _focus = 0;
+        Open();
+        return true;
     }
 
     /// <summary>Shows a short message on screen while the menu is closed.</summary>
@@ -130,6 +157,7 @@ public class ModConfigurationUI : MenuWindow
         _bindingTarget = null;
         _pendingGameKey = null;
         _confirmRestoreUntil = -1f;
+        _readOnly = false;
     }
 
     private void SetStatus(string message, StatusKind kind = StatusKind.Info)
@@ -141,7 +169,7 @@ public class ModConfigurationUI : MenuWindow
 
     private bool StatusVisible => !string.IsNullOrEmpty(_status) && Time.unscaledTime - _statusTime < StatusSeconds;
     private bool ConfirmingRestore => Time.unscaledTime < _confirmRestoreUntil;
-    private Option? FocusedOption => _focus < _options.Count ? _options[_focus] : null;
+    private Option? FocusedOption => !_readOnly && _focus < _options.Count ? _options[_focus] : null;
 
     public override void Update()
     {
@@ -154,6 +182,8 @@ public class ModConfigurationUI : MenuWindow
         base.Update();
 
         if (!isOpen) return;
+
+        if (_readOnly && !RefreshHostSettings()) return;
 
         var keyboard = Keyboard.current;
         if (keyboard == null) return;
@@ -191,6 +221,25 @@ public class ModConfigurationUI : MenuWindow
             if (scroll != 0f && _panelRect.Contains(guiPos) && !RowsNeedScroll())
                 AdjustNumerical(scroll > 0f ? 1 : -1);
         }
+    }
+
+    /// <summary>Follows changes the host makes while a guest has the menu open; closes it if the host's settings go away.</summary>
+    private bool RefreshHostSettings()
+    {
+        string? payload = HostSettings.ReadFromRoom();
+        if (payload == _hostPayload) return true;
+
+        if (!HostSettings.TryParse(payload, out _hostVersion, out _hostRows))
+        {
+            Close();
+            ShowNotice("The host's settings are no longer available");
+            return false;
+        }
+
+        _hostPayload = payload;
+        _focus = Mathf.Min(_focus, FocusCount - 1);
+        SetStatus("The host changed a setting");
+        return true;
     }
 
     private void HandleBinding()
@@ -258,6 +307,11 @@ public class ModConfigurationUI : MenuWindow
 
     private void Activate(int index)
     {
+        if (_readOnly && index < RowCount)
+        {
+            SetStatus("Only the host can change this", StatusKind.Warning);
+            return;
+        }
         if (index == FocusRestore) { RestoreDefaultsPressed(); return; }
         if (index == FocusSmaller) { Scale(-1); return; }
         if (index == FocusLarger) { Scale(1); return; }
@@ -378,6 +432,9 @@ public class ModConfigurationUI : MenuWindow
     private void MoveFocus(int delta)
     {
         _focus = (_focus + delta + FocusCount) % FocusCount;
+        // Restore defaults isn't shown in the host's read-only view.
+        if (_readOnly && _focus == FocusRestore)
+            _focus = (_focus + delta + FocusCount) % FocusCount;
         _scrollToFocus = true;
     }
 
@@ -459,8 +516,9 @@ public class ModConfigurationUI : MenuWindow
         };
     }
 
-    private string HintText =>
-        $"{Plugin.ConfigurationHandler.MenuKeyName} or Esc: close | Tab, Up/Down: move | Enter or click: change | Left/Right or wheel: adjust | Backspace: reset | +/-: size | * changed from default";
+    private string HintText => _readOnly
+        ? $"{Plugin.ConfigurationHandler.MenuKeyName} or Esc: close | Tab, Up/Down: move | +/-: size | Only the host can change these"
+        : $"{Plugin.ConfigurationHandler.MenuKeyName} or Esc: close | Tab, Up/Down: move | Enter or click: change | Left/Right or wheel: adjust | Backspace: reset | +/-: size | * changed from default";
 
     private float PanelWidth()
     {
@@ -468,7 +526,12 @@ public class ModConfigurationUI : MenuWindow
         _cachedWidthFrame = Time.frameCount;
 
         float width = _titleStyle.CalcSize(new GUIContent(TitleText)).x;
-        foreach (var option in _options)
+        if (_readOnly)
+        {
+            foreach (var (label, value) in _hostRows)
+                width = Mathf.Max(width, _labelStyle.CalcSize(new GUIContent(label)).x + _valueStyle.CalcSize(new GUIContent(value)).x + 24);
+        }
+        else foreach (var option in _options)
         {
             float w = _labelStyle.CalcSize(new GUIContent(option.Label + "  *")).x
                       + _valueStyle.CalcSize(new GUIContent(option.DisplayValue() + "  (locked)")).x + 24;
@@ -480,10 +543,12 @@ public class ModConfigurationUI : MenuWindow
         return _cachedWidth;
     }
 
-    private static string TitleText => "PEAK Unlimited  v" + Plugin.Version;
+    private string TitleText => _readOnly
+        ? $"Host's settings  (PEAK Unlimited v{_hostVersion})"
+        : "PEAK Unlimited  v" + Plugin.Version;
 
     private float _rowsViewHeight;
-    private float RowsContentHeight => _options.Count * (RowHeight + 4);
+    private float RowsContentHeight => RowCount * (RowHeight + 4);
     private bool RowsNeedScroll() => RowsContentHeight > _rowsViewHeight + 0.5f;
 
     private void OnGUI()
@@ -540,7 +605,7 @@ public class ModConfigurationUI : MenuWindow
         bool scrolling = RowsNeedScroll();
         float rowWidth = scrolling ? view.width - 18 : view.width;
 
-        if (scrolling && _scrollToFocus && _focus < _options.Count)
+        if (scrolling && _scrollToFocus && _focus < RowCount)
         {
             float top = _focus * (RowHeight + 4);
             if (top < _scroll.y) _scroll.y = top;
@@ -553,8 +618,9 @@ public class ModConfigurationUI : MenuWindow
         else
             GUI.BeginGroup(view);
 
-        for (int i = 0; i < _options.Count; i++)
-            DrawRow(i, new Rect(0, i * (RowHeight + 4), rowWidth, RowHeight));
+        for (int i = 0; i < RowCount; i++)
+            if (_readOnly) DrawHostRow(i, new Rect(0, i * (RowHeight + 4), rowWidth, RowHeight));
+            else DrawRow(i, new Rect(0, i * (RowHeight + 4), rowWidth, RowHeight));
 
         if (scrolling)
             GUI.EndScrollView();
@@ -594,6 +660,30 @@ public class ModConfigurationUI : MenuWindow
         }
     }
 
+    private void DrawHostRow(int index, Rect rowRect)
+    {
+        var (label, value) = _hostRows[index];
+        bool focused = index == _focus;
+        bool hover = rowRect.Contains(Event.current.mousePosition);
+        if (hover && _mouseMoved)
+            _focus = index;
+
+        Fill(rowRect, focused ? RowSelectedColor : RowColor);
+        if (focused)
+            Fill(new Rect(rowRect.x, rowRect.y, 4, rowRect.height), AccentColor);
+        else if (hover)
+            Outline(rowRect, DimTextColor);
+
+        GUI.Label(rowRect, label, _labelStyle);
+        GUI.Label(rowRect, value, _valueStyle);
+
+        if (GUI.Button(rowRect, GUIContent.none, GUIStyle.none))
+        {
+            _focus = index;
+            Activate(index);
+        }
+    }
+
     private void DrawButtons(Rect rect)
     {
         float small = rect.height + 8;
@@ -605,11 +695,11 @@ public class ModConfigurationUI : MenuWindow
         var smallerRect = new Rect(rect.xMax - small * 2 - 4, rect.y, small, rect.height);
         var largerRect = new Rect(rect.xMax - small, rect.y, small, rect.height);
 
-        if (GUI.Button(restoreRect, restoreText, _buttonStyle)) { _focus = FocusRestore; Activate(FocusRestore); }
+        if (!_readOnly && GUI.Button(restoreRect, restoreText, _buttonStyle)) { _focus = FocusRestore; Activate(FocusRestore); }
         if (GUI.Button(smallerRect, "-", _buttonStyle)) { _focus = FocusSmaller; Activate(FocusSmaller); }
         if (GUI.Button(largerRect, "+", _buttonStyle)) { _focus = FocusLarger; Activate(FocusLarger); }
 
-        Outline(restoreRect, ButtonBorderColor);
+        if (!_readOnly) Outline(restoreRect, ButtonBorderColor);
         Outline(smallerRect, ButtonBorderColor);
         Outline(largerRect, ButtonBorderColor);
 
@@ -627,6 +717,7 @@ public class ModConfigurationUI : MenuWindow
         }
 
         style = _smallStyle;
+        if (_readOnly && _focus < RowCount) return "Set by the host. Only the host can change it";
         if (_focus == FocusRestore) return "Resets every setting that isn't locked. Asks you to press again to confirm";
         if (_focus == FocusSmaller) return "Makes the menu smaller (also the - key)";
         if (_focus == FocusLarger) return "Makes the menu larger (also the + key)";
