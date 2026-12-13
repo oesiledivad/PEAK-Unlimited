@@ -1,4 +1,4 @@
-### Unreleased
+### 4.1.1
 
 * Menu text with a % sign shows correctly ("25% of the time" printed as "2530f the time"), and the host's setting values shown to guests are no longer read as format codes
 
