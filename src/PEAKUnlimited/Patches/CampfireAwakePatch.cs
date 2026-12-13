@@ -53,17 +53,7 @@ public class CampfireAwakePatch
                 return;
             }
             
-            int amountOfMarshmallowsToSpawn = Math.Min(4, PhotonNetwork.CurrentRoom.PlayerCount);
-            if (Plugin.ConfigurationHandler.IsExtraMarshmallowsEnabled)
-            {
-                UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info,DebugLogType.MarshmallowLogic,"Marshmallowification enabled and starting!");
-                amountOfMarshmallowsToSpawn = PhotonNetwork.CurrentRoom.PlayerCount;
-            }
-            if (Plugin.ConfigurationHandler.CheatMarshmallows != 0)
-            {
-                amountOfMarshmallowsToSpawn = Plugin.ConfigurationHandler.CheatMarshmallows;
-                UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info,DebugLogType.MarshmallowLogic,"Cheatmallows enabled!");
-            }
+            int amountOfMarshmallowsToSpawn = Utility.FoodPerCampfire(PhotonNetwork.CurrentRoom.PlayerCount);
             UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info,DebugLogType.MarshmallowLogic,$"Will spawn {amountOfMarshmallowsToSpawn} marshmallows for {PhotonNetwork.CurrentRoom.PlayerCount} people!");
             Utility.SpawnMarshmallows(amountOfMarshmallowsToSpawn, __instance);
         }

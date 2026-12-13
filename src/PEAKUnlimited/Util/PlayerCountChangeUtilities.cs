@@ -61,7 +61,7 @@ public static class PlayerCountChangeUtilities
                 if (campfire.advanceToSegment > segment)
                 {
                     //respawn these campfires marshmallows
-                    Utility.SpawnMarshmallows(PhotonNetwork.CurrentRoom.PlayerCount, campfire);
+                    Utility.SpawnMarshmallows(Utility.FoodPerCampfire(PhotonNetwork.CurrentRoom.PlayerCount), campfire);
                 }
             }
         }

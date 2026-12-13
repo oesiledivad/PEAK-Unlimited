@@ -17,6 +17,19 @@ public enum CampfireFoods
 
 public static class Utility
 {
+    /// <summary>
+    /// How much food a campfire gets for this many players: one each with Extra Campfire Food on, otherwise the
+    /// vanilla cap of 4. Cheat Campfire Food, when set, replaces both.
+    /// </summary>
+    public static int FoodPerCampfire(int playerCount)
+    {
+        if (Plugin.ConfigurationHandler.CheatMarshmallows != 0)
+            return Plugin.ConfigurationHandler.CheatMarshmallows;
+        return Plugin.ConfigurationHandler.IsExtraMarshmallowsEnabled
+            ? playerCount
+            : Math.Min(Plugin.VanillaMaxPlayers, playerCount);
+    }
+
     public static List<Vector3> GetEvenlySpacedPointsAroundCampfire(int numPoints, float innerRadius, float outerRadius, Vector3 campfirePosition, Vector3 campfireAngles, Segment advanceToSegment)
     {
         List<Vector3> points = new List<Vector3>();
