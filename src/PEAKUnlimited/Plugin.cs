@@ -108,6 +108,8 @@ public partial class Plugin : BaseUnityPlugin
         _harmony.PatchAll(typeof(PeakHandlerPatches));
         UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info,DebugLogType.PatchingLogic,"Helicopter patches successful!");
         
+        MaxPlayersUpdater.Register();
+
         //Mod Configuration Menu
         _modUIGameObject = new GameObject("PEAKUnlimitedUI");
         DontDestroyOnLoad(_modUIGameObject);
@@ -117,7 +119,9 @@ public partial class Plugin : BaseUnityPlugin
         const string NextRun = "Applies from the next run";
         _options = new List<Option>
         {
-            WithNote(Option.Int("Max Players", ConfigurationHandler.ConfigMaxPlayers, 1, 30, disabledReason: InLobby), "Applies to the next lobby you host"),
+            WithNote(Option.Int("Max Players", ConfigurationHandler.ConfigMaxPlayers, 1, 30,
+                format: v => MaxPlayersUpdater.CurrentLimit is int limit && limit != v ? $"{v} (lobby: {limit})" : v.ToString()),
+                "In a lobby you host it applies right away, but never below the players already in it"),
             WithNote(Option.Bool("Extra Backpacks", ConfigurationHandler.ConfigExtraBackpacks, disabledReason: OnIsland), NextRun),
             WithNote(Option.Float("Backpacks per Extra Player", ConfigurationHandler.ConfigBackpacksPerExtraPlayer, 0f, 1f, 0.05f,
                 disabledReason: () => OnIsland() ?? (ConfigurationHandler.ConfigExtraBackpacks.Value ? null : "turn on Extra Backpacks first"),

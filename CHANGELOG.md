@@ -26,6 +26,7 @@
 * Profiles: save and load your settings in 3 slots from the menu (files PEAKUnlimited.profile1-3.cfg in BepInEx/config)
 * Luggage Loot Scaling: luggage holds more items in lobbies above 4 players (default 50%, 0 = vanilla, 100% = in proportion to the lobby)
 * Player list in the menu: everyone in the lobby, who is host, who runs PEAK Unlimited (and its version)
+* Max Players can be changed inside a lobby you host (airport or mid-run): the Photon room and Steam lobby limits update right away, never below the players already in it
 
 ### 2.7.2 to 4.0.0
 
