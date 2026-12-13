@@ -1,4 +1,4 @@
-### Unreleased
+### 4.1.0
 
 * New setting: Cheat Luggage Items adds a fixed number of items (1-10) to every piece of luggage, even below 5 players
 * Loot page shows the food, backpacks and luggage loot each campfire and piece of luggage gets at the lobby's size, and what the host spawned this run
