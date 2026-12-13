@@ -25,7 +25,7 @@
 * Guests running the mod can press the menu key to see the host's settings (read-only, updates live)
 * Profiles: save and load your settings in 3 slots from the menu (files PEAKUnlimited.profile1-3.cfg in BepInEx/config)
 * Luggage Loot Scaling: luggage holds more items in lobbies above 4 players (default 50%, 0 = vanilla, 100% = in proportion to the lobby)
-* Player list in the menu: everyone in the lobby, who is host, who runs PEAK Unlimited (and its version), and ping for players with the mod
+* Player list in the menu: everyone in the lobby, who is host, who runs PEAK Unlimited (and its version)
 
 ### 2.7.2 to 4.0.0
 

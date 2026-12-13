@@ -706,7 +706,7 @@ public class ModConfigurationUI : MenuWindow
             string name = player.Name + (player.IsHost ? "  (host)" : "") + (player.IsLocal ? "  (you)" : "");
             string detail = player.ModVersion == null
                 ? "no PEAK Unlimited"
-                : $"PEAK Unlimited {player.ModVersion}" + (player.Ping >= 0 ? $"  |  {player.Ping} ms" : "");
+                : $"PEAK Unlimited {player.ModVersion}";
 
             GUI.Label(new Rect(line.x, line.y, line.width * 0.55f, line.height), name, _playerNameStyle);
             GUI.Label(line, detail, player.ModVersion == null ? _playerDimStyle : _playerModStyle);
