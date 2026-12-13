@@ -24,6 +24,14 @@ Introducing, "PEAK Unlimited", a mod for PEAK which raises the lobby max player 
 - Spawns marshmallows for late joiners!
 - Fixes voice in lobbies of 6 or more: the game only has 4 voice groups, so players past the 4th other player lost their volume slider
 
+## Settings menu
+
+![The Lobby page of the settings menu: Max Players, Host Only Kiosk and Lobby Details](docs/images/menu-lobby.png)
+
+![The Campfires page: extra campfire food, hot dog chance, late join food and the cheat food count](docs/images/menu-campfires.png)
+
+![The Loot page: backpack and luggage settings, with a preview of what each campfire and piece of luggage gets](docs/images/menu-loot.png)
+
 ## Configuration
 - Open the in-game menu with F2 (main menu, or a lobby you host). Every option can be changed there.
 - The menu is drawn with [DearImGuiInjection](https://thunderstore.io/c/peak/p/penswer/DearImGuiInjection/), which is now a required dependency. It is a window you can move and resize, with a page list on the left: Lobby, Campfires, Loot, Voice, Experimental, Profiles, Players and Menu. While it is open, the game's menus behind it don't react to clicks.

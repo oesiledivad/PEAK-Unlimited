@@ -289,7 +289,7 @@ public sealed class ImGuiMenu
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
         ImGui.AlignTextToFramePadding();
-        if (locked) ImGui.TextColored(Dim, row.Label);
+        if (locked) Colored(Dim, row.Label);
         else ImGui.TextUnformatted(row.Label);
         TrackDetail(row);
 
@@ -352,7 +352,7 @@ public sealed class ImGuiMenu
         ImGui.EndDisabled();
         TrackDetail(row);
         if (locked)
-            ImGui.TextColored(Dim, "Locked: " + row.LockedReason);
+            Colored(Dim, "Locked: " + row.LockedReason);
 
         ImGui.TableNextColumn();
         if (row.CanReset)
@@ -421,7 +421,7 @@ public sealed class ImGuiMenu
         foreach (var row in view.Rows)
         {
             if (row.Section == ProfilesSection && row.Type == Option.OptionType.Action && row.LockedReason != null)
-                ImGui.TextColored(Dim, $"{row.Label}: {row.LockedReason}");
+                Colored(Dim, $"{row.Label}: {row.LockedReason}");
         }
     }
 
@@ -439,7 +439,7 @@ public sealed class ImGuiMenu
             ImGui.TableNextColumn();
             ImGui.TextUnformatted(label);
             ImGui.TableNextColumn();
-            ImGui.TextColored(Accent, value);
+            Colored(Accent, value);
         }
         ImGui.EndTable();
     }
@@ -475,7 +475,7 @@ public sealed class ImGuiMenu
             ImGui.TableNextColumn();
             ImGui.TextUnformatted(label);
             ImGui.TableNextColumn();
-            ImGui.TextWrapped(value);
+            Wrapped(value);
         }
         ImGui.EndTable();
     }
@@ -507,8 +507,8 @@ public sealed class ImGuiMenu
             string role = player.IsHost && player.IsLocal ? "Host, you" : player.IsHost ? "Host" : player.IsLocal ? "You" : "";
             ImGui.TextUnformatted(role);
             ImGui.TableNextColumn();
-            if (player.ModVersion == null) ImGui.TextColored(Dim, "Not installed");
-            else ImGui.TextColored(Accent, player.ModVersion);
+            if (player.ModVersion == null) Colored(Dim, "Not installed");
+            else Colored(Accent, player.ModVersion);
         }
         ImGui.EndTable();
     }
@@ -545,7 +545,7 @@ public sealed class ImGuiMenu
         if (view.Status.Length > 0)
         {
             ImGui.PushStyleColor(ImGuiCol.Text, view.StatusWarning ? Warn : Text);
-            ImGui.TextWrapped(view.Status);
+            Wrapped(view.Status);
             ImGui.PopStyleColor();
         }
         else
@@ -555,7 +555,7 @@ public sealed class ImGuiMenu
                 ? (view.ReadOnly ? "Only the host can change these settings." : "Point at a setting, or focus it with Tab, to see its default and when it takes effect.")
                 : row.LockedReason != null ? $"{row.Label} is locked: {row.LockedReason}" : row.Detail;
             ImGui.PushStyleColor(ImGuiCol.Text, row?.LockedReason != null ? Warn : Dim);
-            ImGui.TextWrapped(text);
+            Wrapped(text);
             ImGui.PopStyleColor();
         }
         ImGui.EndChild();
@@ -594,10 +594,26 @@ public sealed class ImGuiMenu
         ImGui.PopStyleColor(colors);
     }
 
+    // ImGui.Text, TextWrapped and TextColored read their text as a printf format, so "25% of" prints "2530f" and a
+    // host's setting value could carry format codes. Everything shown goes through TextUnformatted instead.
+    private static void Wrapped(string text)
+    {
+        ImGui.PushTextWrapPos(0f);
+        ImGui.TextUnformatted(text);
+        ImGui.PopTextWrapPos();
+    }
+
+    private static void Colored(V4 color, string text)
+    {
+        ImGui.PushStyleColor(ImGuiCol.Text, color);
+        ImGui.TextUnformatted(text);
+        ImGui.PopStyleColor();
+    }
+
     private static void Hint(string text)
     {
         ImGui.PushStyleColor(ImGuiCol.Text, Dim);
-        ImGui.TextWrapped(text);
+        Wrapped(text);
         ImGui.PopStyleColor();
     }
 }

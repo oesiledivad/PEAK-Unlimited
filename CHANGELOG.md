@@ -1,3 +1,7 @@
+### Unreleased
+
+* Menu text with a % sign shows correctly ("25% of the time" printed as "2530f the time"), and the host's setting values shown to guests are no longer read as format codes
+
 ### 4.1.0
 
 * New setting: Cheat Luggage Items adds a fixed number of items (1-10) to every piece of luggage, even below 5 players
