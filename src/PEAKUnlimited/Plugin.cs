@@ -94,6 +94,10 @@ public partial class Plugin : BaseUnityPlugin
         _harmony.PatchAll(typeof(SingleItemSpawnerTrySpawnItemsPatch));
         UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info,DebugLogType.PatchingLogic,"Item Spawner patches successful!");
 
+        //Extra luggage loot for big lobbies
+        _harmony.PatchAll(typeof(LuggageSpawnItemsPatch));
+        UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info,DebugLogType.PatchingLogic,"Luggage patches successful!");
+
         //Extra audio sliders patch
         _harmony.PatchAll(typeof(AudioLevelsInitNavigationPatch));
 
@@ -118,6 +122,9 @@ public partial class Plugin : BaseUnityPlugin
             WithNote(Option.Float("Backpacks per Extra Player", ConfigurationHandler.ConfigBackpacksPerExtraPlayer, 0f, 1f, 0.05f,
                 disabledReason: () => OnIsland() ?? (ConfigurationHandler.ConfigExtraBackpacks.Value ? null : "turn on Extra Backpacks first"),
                 format: v => v.ToString("0.00")), "Per campfire, for each player above 4. 0.25 = one more for every 4 extra players. Cheat Backpacks overrides it"),
+            WithNote(Option.Float("Luggage Loot Scaling", ConfigurationHandler.ConfigLuggageLootScale, 0f, 1f, 0.05f,
+                format: v => v <= 0f ? "OFF" : $"{v * 100f:0}%"),
+                "Extra items in luggage for players above 4. 100% = in proportion to the lobby (12 players: 3x). Applies to luggage opened from now on"),
             WithNote(Option.Bool("Extra Campfire Food", ConfigurationHandler.ConfigExtraMarshmallows, disabledReason: OnIsland), NextRun),
             WithNote(Option.Float("Hot Dog Chance", ConfigurationHandler.ConfigHotDogChance, 0f, 1f, 0.025f, disabledReason: OnIsland, format: v => $"{v * 100f:0.#}%"), "Share of all campfire food that spawns as hot dogs instead of marshmallows"),
             WithNote(Option.Bool("Late Join Campfire Food", ConfigurationHandler.ConfigLateMarshmallows, disabledReason: OnIsland), "Adds food for players who join mid-run, removes it when they leave"),

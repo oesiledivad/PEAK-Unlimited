@@ -41,6 +41,10 @@ public class PlayerConnectionLogAwakePatch
             __instance.AddMessage(
                 $"{__instance.GetColorTag(__instance.joinedColor)} Extra backpacks: </color>{__instance.GetColorTag(__instance.userColor)} {isEnabled} </color>");
 
+            float lootScale = Plugin.ConfigurationHandler.ConfigLuggageLootScale.Value;
+            __instance.AddMessage(
+                $"{__instance.GetColorTag(__instance.joinedColor)} Luggage loot scaling: </color>{__instance.GetColorTag(__instance.userColor)} {(lootScale <= 0f ? "Disabled" : $"{lootScale * 100f:0}%")} </color>");
+
             isEnabled = "Enabled";
             if (!Plugin.ConfigurationHandler.IsLateMarshmallowsEnabled)
             {

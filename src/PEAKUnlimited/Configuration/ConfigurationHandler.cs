@@ -23,6 +23,7 @@ public class ConfigurationHandler
     public ConfigEntry<bool> ConfigExtraBackpacks;
     public ConfigEntry<int> ConfigCheatExtraBackpacks;
     public ConfigEntry<float> ConfigBackpacksPerExtraPlayer;
+    public ConfigEntry<float> ConfigLuggageLootScale;
     public ConfigEntry<string> ConfigVisibleLogTypes;
     public ConfigEntry<float> ConfigHotDogChance;
     public ConfigEntry<string> ConfigMenuKey;
@@ -145,6 +146,16 @@ public class ConfigurationHandler
         );
         ConfigBackpacksPerExtraPlayer.Value = Mathf.Clamp(ConfigBackpacksPerExtraPlayer.Value, 0f, 1f);
         Plugin.Logger.LogInfo("ConfigurationHandler: Backpacks per extra player: " + ConfigBackpacksPerExtraPlayer.Value);
+
+        ConfigLuggageLootScale = _config.Bind
+        (
+            "General",
+            "LuggageLootScale",
+            0.5f,
+            "How much luggage contents grow with players above 4. 0 = vanilla, 1 = in proportion to the lobby (12 players get 3x the items of 4), 0.5 = half of that. Range: 0-1"
+        );
+        ConfigLuggageLootScale.Value = Mathf.Clamp(ConfigLuggageLootScale.Value, 0f, 1f);
+        Plugin.Logger.LogInfo("ConfigurationHandler: Luggage loot scale: " + ConfigLuggageLootScale.Value);
 
         ConfigVisibleLogTypes = _config.Bind(
             "General",
