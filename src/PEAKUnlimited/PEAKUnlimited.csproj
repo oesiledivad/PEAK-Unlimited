@@ -11,15 +11,29 @@
         <NoWarn>CS0618</NoWarn>
     </PropertyGroup>
 
-    <!-- Managed directory path (windows) -->
-    <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
-        <ManagedDir>C:\Program Files (x86)\Steam\steamapps\common\PEAK\PEAK_Data\Managed\</ManagedDir>
+    <!-- Game install folder. Override with -p:PeakDir=... or the PEAK_DIR environment variable;
+         otherwise the first of the usual Steam library locations that exists is used. -->
+    <PropertyGroup>
+        <PeakDir Condition="'$(PeakDir)' == ''">$(PEAK_DIR)</PeakDir>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(PeakDir)' == '' And '$(OS)' == 'Windows_NT'">
+        <PeakDir Condition="'$(PeakDir)' == '' And Exists('C:\Program Files (x86)\Steam\steamapps\common\PEAK')">C:\Program Files (x86)\Steam\steamapps\common\PEAK</PeakDir>
+        <PeakDir Condition="'$(PeakDir)' == '' And Exists('D:\SteamLibrary\steamapps\common\PEAK')">D:\SteamLibrary\steamapps\common\PEAK</PeakDir>
+        <PeakDir Condition="'$(PeakDir)' == '' And Exists('E:\SteamLibrary\steamapps\common\PEAK')">E:\SteamLibrary\steamapps\common\PEAK</PeakDir>
+        <PeakDir Condition="'$(PeakDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\PEAK</PeakDir>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(PeakDir)' == '' And '$(OS)' != 'Windows_NT'">
+        <PeakDir>$(HOME)/.local/share/Steam/steamapps/common/PEAK</PeakDir>
+    </PropertyGroup>
+    <PropertyGroup>
+        <ManagedDir Condition="'$(ManagedDir)' == ''">$(PeakDir)/PEAK_Data/Managed/</ManagedDir>
     </PropertyGroup>
 
-    <!-- Managed directory path (linux) -->
-    <PropertyGroup Condition="'$(OS)' != 'Windows_NT'">
-        <ManagedDir>$(HOME)/.local/share/Steam/steamapps/common/PEAK/PEAK_Data/Managed/</ManagedDir>
-    </PropertyGroup>
+    <!-- Copy the built plugin into the game's BepInEx plugins folder: dotnet build -p:Deploy=true -->
+    <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(Deploy)' == 'true'">
+        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PeakDir)/BepInEx/plugins/" />
+        <Message Importance="high" Text="Copied $(TargetFileName) to $(PeakDir)/BepInEx/plugins/" />
+    </Target>
     
     <PropertyGroup>
         <RestoreAdditionalProjectSources>

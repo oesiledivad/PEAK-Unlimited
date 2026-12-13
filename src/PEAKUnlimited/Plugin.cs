@@ -18,6 +18,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
+#nullable enable annotations
 namespace PEAKUnlimited;
 
 [BepInAutoPlugin]
@@ -105,19 +106,22 @@ public partial class Plugin : BaseUnityPlugin
         _modUIGameObject = new GameObject("PEAKUnlimitedUI");
         DontDestroyOnLoad(_modUIGameObject);
         _modConfigurationUIComponent = _modUIGameObject.AddComponent<ModConfigurationUI>();
+        string? InLobby() => PhotonNetwork.InRoom ? "leave the lobby to change this" : null;
+        string? OnIsland() => PhotonNetwork.InRoom && GameHandler.IsOnIsland ? "can't be changed during a run" : null;
+        const string NextRun = "Applies from the next run";
         _modConfigurationUIComponent.Init(new List<Option>
         {
-            Option.Int("Max Players", ConfigurationHandler.ConfigMaxPlayers, 1, 30, isDisabled: () => PhotonNetwork.InRoom),
-            Option.Bool("Extra Backpacks", ConfigurationHandler.ConfigExtraBackpacks, isDisabled: () => PhotonNetwork.InRoom && GameHandler.IsOnIsland),
-            Option.Bool("Extra Campfire Food", ConfigurationHandler.ConfigExtraMarshmallows, isDisabled: () => PhotonNetwork.InRoom && GameHandler.IsOnIsland),
-            Option.Float("Hot Dog Chance", ConfigurationHandler.ConfigHotDogChance, 0f, 1f, 0.005f, isDisabled: () => PhotonNetwork.InRoom && GameHandler.IsOnIsland),
-            Option.Bool("Late Join Campfire Food", ConfigurationHandler.ConfigLateMarshmallows, isDisabled: () => PhotonNetwork.InRoom && GameHandler.IsOnIsland),
-            Option.Bool("Host Locked Kiosk", ConfigurationHandler.ConfigLockKiosk, isDisabled: () => PhotonNetwork.InRoom && GameHandler.IsOnIsland),
-            Option.Bool("Lobby Details", ConfigurationHandler.ConfigLobbyDetails, isDisabled: () => PhotonNetwork.InRoom && GameHandler.IsOnIsland),
-            Option.Int("Cheat Campfire Food", ConfigurationHandler.ConfigCheatExtraMarshmallows, 0, 30, isDisabled: () => PhotonNetwork.InRoom && GameHandler.IsOnIsland),
-            Option.Int("Cheat Backpacks", ConfigurationHandler.ConfigCheatExtraBackpacks, 0, 10, isDisabled: () => PhotonNetwork.InRoom && GameHandler.IsOnIsland),
-            Option.Bool("Experimental: Fix Voice Chat", ConfigurationHandler.ConfigVoiceFix, isDisabled: () => PhotonNetwork.InRoom),
-            Option.Bool("Experimental: All Scouts in Helicopter", ConfigurationHandler.ConfigAllScoutsHelicopter, isDisabled: () => PhotonNetwork.InRoom),
+            WithNote(Option.Int("Max Players", ConfigurationHandler.ConfigMaxPlayers, 1, 30, disabledReason: InLobby), "Applies to the next lobby you host"),
+            WithNote(Option.Bool("Extra Backpacks", ConfigurationHandler.ConfigExtraBackpacks, disabledReason: OnIsland), NextRun),
+            WithNote(Option.Bool("Extra Campfire Food", ConfigurationHandler.ConfigExtraMarshmallows, disabledReason: OnIsland), NextRun),
+            WithNote(Option.Float("Hot Dog Chance", ConfigurationHandler.ConfigHotDogChance, 0f, 1f, 0.025f, disabledReason: OnIsland, format: v => $"{v * 100f:0.#}%"), "Share of extra campfire food that spawns as hot dogs"),
+            WithNote(Option.Bool("Late Join Campfire Food", ConfigurationHandler.ConfigLateMarshmallows, disabledReason: OnIsland), "Adds food for players who join mid-run, removes it when they leave"),
+            WithNote(Option.Bool("Host Locked Kiosk", ConfigurationHandler.ConfigLockKiosk, disabledReason: OnIsland), "Only the host can start the run from the airport kiosk"),
+            WithNote(Option.Bool("Lobby Details", ConfigurationHandler.ConfigLobbyDetails, disabledReason: OnIsland), "Lists these settings in the join log when the lobby starts"),
+            WithNote(Option.Int("Cheat Campfire Food", ConfigurationHandler.ConfigCheatExtraMarshmallows, 0, 30, disabledReason: OnIsland, format: v => v == 0 ? "OFF" : v.ToString()), "Fixed amount of food at every campfire. OFF uses one per player"),
+            WithNote(Option.Int("Cheat Backpacks", ConfigurationHandler.ConfigCheatExtraBackpacks, 0, 10, disabledReason: OnIsland, format: v => v == 0 ? "OFF" : v.ToString()), "Fixed number of backpacks. OFF scales with players"),
+            WithNote(Option.Bool("Experimental: Fix Voice Chat", ConfigurationHandler.ConfigVoiceFix, disabledReason: InLobby), "Takes effect after restarting the game"),
+            WithNote(Option.Bool("Experimental: All Scouts in Helicopter", ConfigurationHandler.ConfigAllScoutsHelicopter, disabledReason: InLobby), "Puts every living scout in the helicopter at the end"),
             Option.InputAction("Menu Key", ConfigurationHandler.ConfigMenuKey)
         });
         
@@ -127,16 +131,23 @@ public partial class Plugin : BaseUnityPlugin
         #endif
     }
 
-    private Dictionary<CSteamID, string> tempSteamStrings = new Dictionary<CSteamID, string>();
-    
+    private static Option WithNote(Option option, string note)
+    {
+        option.ChangeNote = note;
+        return option;
+    }
+
     private void Update()
     {
-        if (ConfigurationHandler.MenuAction != null && ConfigurationHandler.MenuAction.WasPerformedThisFrame() && ModConfigurationUI.Instance != null && (PlayerConnectionLogAwakePatch.isHost || GameHandler.GetService<RichPresenceService>()._presence.State == RichPresenceState.Status_MainMenu))
+        if (ConfigurationHandler.MenuAction != null && ConfigurationHandler.MenuAction.WasPerformedThisFrame()
+            && Time.frameCount != ModConfigurationUI.LastRebindFrame
+            && ModConfigurationUI.Instance != null && CanOpenMenu())
         {
             ModConfigurationUI.Instance.ToggleMenu();
         }
 
-        //TODO: temp
+        #if DEBUG
+        // Friend lobby menu prototype, not finished yet.
         if (Input.GetKeyDown(KeyCode.Z))
         {
             if (GameObject.Find("FriendLobbyUI") == null)
@@ -152,6 +163,16 @@ public partial class Plugin : BaseUnityPlugin
                 unlimitedLobbyUI.AddComponent<FriendLobbyMenu>();
             }
         }
+        #endif
+    }
+
+    /// <summary>The menu opens in the main menu and in lobbies you host (settings only apply on the host).</summary>
+    private static bool CanOpenMenu()
+    {
+        if (ModConfigurationUI.Instance != null && ModConfigurationUI.Instance.isOpen) return true;
+        if (PlayerConnectionLogAwakePatch.isHost) return true;
+        var presence = GameHandler.GetService<RichPresenceService>();
+        return presence != null && presence._presence.State == RichPresenceState.Status_MainMenu;
     }
 
     void OnDestroy()

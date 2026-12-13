@@ -27,6 +27,7 @@ public class ConfigurationHandler
     public ConfigEntry<bool> ConfigVoiceFix;
     public ConfigEntry<bool> ConfigAllScoutsHelicopter;
     public ConfigEntry<bool> ConfigNamePlateFix;
+    public ConfigEntry<int> ConfigMenuScale;
     
     
     public int MaxPlayers => ConfigMaxPlayers.Value;
@@ -40,6 +41,19 @@ public class ConfigurationHandler
     public int CheatBackpacks => ConfigCheatExtraBackpacks.Value;
     public bool AllScoutsHelicopter => ConfigAllScoutsHelicopter.Value;
     public bool NamePlateFix => ConfigNamePlateFix.Value;
+
+    public const int MenuScaleMin = -4;
+    public const int MenuScaleMax = 8;
+
+    /// <summary>Short key name for display, e.g. "&lt;Keyboard&gt;/f2" or "/Keyboard/f2" -> "F2".</summary>
+    public string MenuKeyName => KeyName(ConfigMenuKey.Value);
+
+    public static string KeyName(string controlPath)
+    {
+        if (string.IsNullOrWhiteSpace(controlPath)) return "?";
+        string[] parts = controlPath.Split('/');
+        return parts[^1].ToUpperInvariant();
+    }
     
     
     public ConfigurationHandler(ConfigFile configFile)
@@ -52,7 +66,7 @@ public class ConfigurationHandler
             "General",
             "MaxPlayers",
             20,
-            "The maximum number of players you want to be able to join your lobby (Including yourself). Warning: untested, higher numbers may be unstable! Range: 1-20"
+            "The maximum number of players you want to be able to join your lobby (Including yourself). Warning: untested, higher numbers may be unstable! Range: 1-30"
         );
         if (ConfigMaxPlayers.Value == 0)
         {
@@ -125,7 +139,7 @@ public class ConfigurationHandler
             $"{nameof(DebugLogType.PatchingLogic)}, {nameof(DebugLogType.NetworkingLogic)}",
             $"Determines what types of debug messages are visible in the Bepinex Logs, Options include: {string.Join(", ", Enum.GetNames(typeof(DebugLogType)))}"
         );
-        Plugin.Logger.LogInfo($"ConfigurationHandler: Log Types Enabled: {string.Join(", ", Enum.GetNames(typeof(DebugLogType)))}");
+        Plugin.Logger.LogInfo($"ConfigurationHandler: Log Types Enabled: {ConfigVisibleLogTypes.Value}");
         
         ConfigLateMarshmallows = _config.Bind
         (
@@ -207,6 +221,15 @@ public class ConfigurationHandler
             "Fixes incorrect nameplates above people's heads. Should be on, only turn off if it is causing issues"
         );
         Plugin.Logger.LogInfo("ConfigurationHandler: Nameplate fix enabled: " + ConfigNamePlateFix.Value);
+
+        ConfigMenuScale = _config.Bind
+        (
+            "Menu",
+            "Scale",
+            0,
+            "Size of the in-game settings menu, in steps from the default (-4 to 8). Changed with +/- while the menu is open."
+        );
+        ConfigMenuScale.Value = Mathf.Clamp(ConfigMenuScale.Value, MenuScaleMin, MenuScaleMax);
 
 
         

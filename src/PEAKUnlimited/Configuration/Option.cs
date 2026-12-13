@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using BepInEx.Configuration;
 
@@ -6,30 +7,63 @@ namespace PEAKUnlimited.Configuration;
 public class Option
 {
     public enum OptionType { Bool, Int, String, InputAction, Float }
-    
-    public string Label {get; set;}
-    public OptionType Type {get; set;}
-    public ConfigEntry<bool> BoolEntry {get; set;}
-    public ConfigEntry<int> IntEntry {get; set;}
-    public ConfigEntry<string> StringEntry { get; set; }
-    public int MinInt  {get; set;}
-    public int MaxInt  {get; set;}
-    public int Step {get; set;}
-    public Func<bool> IsDisabled { get; set; } = () => false;
-    public Func<string> DisplayValue { get; set; } = () => "";
-    
-    public ConfigEntry<float> FloatEntry { get; set; }
-    public float MinFloat {get; set;}
-    public float MaxFloat {get; set;}
-    public float FloatStep {get; set;}
+
+    public string Label { get; set; }
+    public OptionType Type { get; set; }
+    public ConfigEntry<bool>? BoolEntry { get; set; }
+    public ConfigEntry<int>? IntEntry { get; set; }
+    public ConfigEntry<string>? StringEntry { get; set; }
+    public int MinInt { get; set; }
+    public int MaxInt { get; set; }
+    public int Step { get; set; }
+
+    /// <summary>Returns why the option can't be changed right now, or null when it can.</summary>
+    public Func<string?> DisabledReason { get; set; } = () => null;
+    /// <summary>Turns a value of this option's type into display text.</summary>
+    private Func<object, string> _format = v => v?.ToString() ?? "";
+
+    /// <summary>Optional note shown in the status line after the value changes (e.g. when it takes effect).</summary>
+    public string? ChangeNote { get; set; }
+
+    public ConfigEntry<float>? FloatEntry { get; set; }
+    public float MinFloat { get; set; }
+    public float MaxFloat { get; set; }
+    public float FloatStep { get; set; }
 
     private Option(string label, OptionType type)
     {
         Label = label;
         Type = type;
     }
-    
-    public static Option Float(string label, ConfigEntry<float> entry, float min, float max, float step = 0.05f, Func<bool>? isDisabled = null)
+
+    public bool IsDisabled() => DisabledReason() != null;
+
+    private ConfigEntryBase? Entry => (ConfigEntryBase?)BoolEntry ?? (ConfigEntryBase?)IntEntry ?? (ConfigEntryBase?)FloatEntry ?? StringEntry;
+
+    public bool IsDefault => Entry == null || Equals(Entry.BoxedValue, Entry.DefaultValue);
+
+    public string DisplayValue() => Entry == null ? "" : _format(Entry.BoxedValue);
+
+    public string DefaultDisplayValue() => Entry == null ? "" : _format(Entry.DefaultValue);
+
+    public void ResetToDefault()
+    {
+        var entry = Entry;
+        if (entry != null) entry.BoxedValue = entry.DefaultValue;
+    }
+
+    /// <summary>Sets a float value clamped to range and snapped to the step, so repeated changes don't drift (0.8049996).</summary>
+    public void SetFloat(float value)
+    {
+        if (FloatEntry == null) return;
+        float clamped = Math.Max(MinFloat, Math.Min(MaxFloat, value));
+        if (FloatStep > 0f)
+            clamped = (float)Math.Round(Math.Round(clamped / FloatStep) * FloatStep, 4);
+        FloatEntry.Value = clamped;
+    }
+
+    public static Option Float(string label, ConfigEntry<float> entry, float min, float max, float step = 0.05f,
+        Func<string?>? disabledReason = null, Func<float, string>? format = null)
     {
         return new Option(label, OptionType.Float)
         {
@@ -37,36 +71,33 @@ public class Option
             MinFloat = min,
             MaxFloat = max,
             FloatStep = step,
-            IsDisabled = isDisabled ?? (() => false),
-            DisplayValue = () => entry.Value.ToString("F3")
+            DisabledReason = disabledReason ?? (() => null),
+            _format = v => format != null ? format((float)v) : ((float)v).ToString("0.###")
         };
     }
 
-    public static Option Bool(string label, ConfigEntry<bool> entry, Func<bool>? isDisabled = null)
+    public static Option Bool(string label, ConfigEntry<bool> entry, Func<string?>? disabledReason = null)
     {
         return new Option(label, OptionType.Bool)
         {
             BoolEntry = entry,
-            IsDisabled = isDisabled ?? (() => false),
-            DisplayValue = () => entry.Value ? "ON" : "OFF"
+            DisabledReason = disabledReason ?? (() => null),
+            _format = v => (bool)v ? "ON" : "OFF"
         };
     }
 
-    public static Option InputAction(string label, ConfigEntry<string> entry, Func<bool>? isDisabled = null)
+    public static Option InputAction(string label, ConfigEntry<string> entry, Func<string?>? disabledReason = null)
     {
         return new Option(label, OptionType.InputAction)
         {
             StringEntry = entry,
-            IsDisabled = isDisabled ?? (() => false),
-            DisplayValue = () =>
-            {
-                string[] strings = entry.Value.Split("/");
-                return strings.Length > 1 ? strings[^1].ToUpper() : entry.Value;
-            }
+            DisabledReason = disabledReason ?? (() => null),
+            _format = v => ConfigurationHandler.KeyName((string)v)
         };
     }
 
-    public static Option Int(string label, ConfigEntry<int> entry, int min, int max, int step = 1, Func<bool>? isDisabled = null)
+    public static Option Int(string label, ConfigEntry<int> entry, int min, int max, int step = 1,
+        Func<string?>? disabledReason = null, Func<int, string>? format = null)
     {
         return new Option(label, OptionType.Int)
         {
@@ -74,8 +105,8 @@ public class Option
             MinInt = min,
             MaxInt = max,
             Step = step,
-            IsDisabled = isDisabled ?? (() => false),
-            DisplayValue = () => entry.Value.ToString()
+            DisabledReason = disabledReason ?? (() => null),
+            _format = v => format != null ? format((int)v) : ((int)v).ToString()
         };
     }
 }

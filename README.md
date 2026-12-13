@@ -21,12 +21,24 @@ Introducing, "PEAK Unlimited", a mod for PEAK which raises the lobby max player 
 - Spawns marshmallows for late joiners!
 
 ## Configuration
-- You can open the in game mod menu with F2 - all options can be changed here.
-- The mod menu's keybind can be changed both in the menu and from the configuration file
-- Configuration can be found at: (steam directory)\PEAK\BepInEx\config\PeakUnlimited.cfg
-- The extra marshmallows feature may be turned off in the configuration! (It is on by default)
-- The default max is 20, I would recommend lowering this value in the configuration if you know you won't be playing with this many people
-- Can override the number of marshmallows and backpacks to a desired value.
+- Open the in-game menu with F2 (main menu, or a lobby you host). Every option can be changed there.
+- Tab or ↑/↓ moves, Enter or a click changes a setting, ←/→ or the mouse wheel adjusts numbers, Backspace resets the selected setting, +/- resizes the menu, Escape closes it.
+- Settings changed from their default are marked with •. The line under the list shows each setting's default, when a change takes effect, and why a setting is locked (for example, food and backpack options can't change mid-run).
+- "Restore defaults" resets everything that isn't locked (click twice to confirm).
+- The menu key can be rebound from the menu or the configuration file.
+- Configuration file: (steam directory)\PEAK\BepInEx\config\PEAKUnlimited.cfg
+- The extra marshmallows feature may be turned off (it is on by default).
+- The default max is 20. Lower it if you know you won't be playing with that many people.
+- Can override the number of marshmallows and backpacks to a fixed value.
+
+## Building
+Requires the .NET SDK and an installed copy of PEAK. The project finds the game in the usual Steam library folders; if yours is somewhere else, pass it in:
+
+```
+dotnet build src/PEAKUnlimited/PEAKUnlimited.csproj -c Release -p:PeakDir="D:\Games\PEAK"
+```
+
+Add `-p:Deploy=true` to copy the built DLL into `BepInEx\plugins`. You can also set the `PEAK_DIR` environment variable instead of `-p:PeakDir`.
 
 ## My other mods
 

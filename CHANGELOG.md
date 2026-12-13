@@ -1,3 +1,18 @@
+### Unreleased
+
+* Settings menu overhaul: readable colours, value column, • marks settings changed from default
+* Status line: shows what each change did, when it takes effect, and why a setting is locked
+* Backspace resets the selected setting; "Restore defaults" button (click twice to confirm)
+* Escape closes the menu; the menu now goes through the game's window handling again
+* Rebinding the menu key: Escape cancels, keys the menu uses are refused, and the new key no longer closes the menu right away
+* Menu size is saved between sessions
+* Mouse wheel only adjusts values while the pointer is over the menu
+* Hot dog chance shown as a percentage and snapped to steps (no more 0.8049996)
+* Join log shows the configured menu key instead of always F2
+* Log types setting is logged correctly; max players description matches its 1-30 range
+* Friend lobby prototype (Z key) only runs in debug builds
+* Build finds the game in common Steam library folders, accepts -p:PeakDir or PEAK_DIR, and can deploy with -p:Deploy=true
+
 ### 2.7.1
 
 * README Edit
