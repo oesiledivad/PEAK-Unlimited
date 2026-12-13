@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using HarmonyLib;
 using Photon.Pun;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -14,7 +13,8 @@ namespace PEAKUnlimited.Configuration;
 
 /// <summary>
 /// The settings menu. The game's MenuWindow frees the cursor, blocks game input and closes on Escape;
-/// the panel itself is drawn with Dear ImGui (see <see cref="ImGuiMenu"/>). All settings are read and changed here,
+/// the panel itself is drawn with Dear ImGui (see <see cref="ImGuiMenu"/>). The DearImGuiInjection cursor key is never
+/// toggled, because that shows every ImGui mod's window (PEAK AIO's too); the renderer lets ImGui use the mouse instead. All settings are read and changed here,
 /// on the main thread; the renderer sends its clicks back through <see cref="Enqueue"/>.
 /// </summary>
 public class ModConfigurationUI : MenuWindow
@@ -25,9 +25,6 @@ public class ModConfigurationUI : MenuWindow
     public static int LastRebindFrame = -1;
 
     public override bool closeOnUICancel => true;
-
-    private static readonly System.Reflection.MethodInfo? ToggleImGuiCursor =
-        AccessTools.Method(typeof(ImGuiInjection), "ToggleCursor");
 
     private List<Option> _options = new();
     private readonly ConcurrentQueue<Action> _commands = new();
@@ -41,10 +38,6 @@ public class ModConfigurationUI : MenuWindow
     private List<(string Label, string Value)> _hostRows = new();
     private string _hostVersion = "";
     private string? _hostPayload;
-
-    // True when this menu turned the ImGui cursor on, so closing turns it back off.
-    private bool _ownsImGuiCursor;
-    private bool _sawImGuiCursor;
 
     private Option? _bindingTarget;
     private string? _pendingGameKey;
@@ -104,7 +97,7 @@ public class ModConfigurationUI : MenuWindow
         }
 
         _readOnly = false;
-        OpenWithCursor();
+        OpenMenu();
     }
 
     /// <summary>Opens the menu read-only with the settings the host published, if there are any.</summary>
@@ -115,11 +108,11 @@ public class ModConfigurationUI : MenuWindow
 
         _hostPayload = payload;
         _readOnly = true;
-        OpenWithCursor();
+        OpenMenu();
         return true;
     }
 
-    private void OpenWithCursor()
+    private void OpenMenu()
     {
         if (!ImGuiInjection.Initialized)
         {
@@ -127,13 +120,6 @@ public class ModConfigurationUI : MenuWindow
             return;
         }
 
-        _ownsImGuiCursor = false;
-        if (!ImGuiInjection.IsCursorVisible)
-        {
-            ToggleImGuiCursor?.Invoke(null, null);
-            _ownsImGuiCursor = ImGuiInjection.IsCursorVisible;
-        }
-        _sawImGuiCursor = ImGuiInjection.IsCursorVisible;
         _viewDirty = true;
         Open();
     }
@@ -154,10 +140,6 @@ public class ModConfigurationUI : MenuWindow
         _confirmRestoreUntil = -1f;
         _readOnly = false;
         _viewDirty = true;
-
-        if (_ownsImGuiCursor && ImGuiInjection.IsCursorVisible)
-            ToggleImGuiCursor?.Invoke(null, null);
-        _ownsImGuiCursor = false;
     }
 
     private void SetStatus(string message, bool warning = false)
@@ -182,18 +164,8 @@ public class ModConfigurationUI : MenuWindow
         else
             base.Update();
 
-        if (isOpen)
-        {
-            // The ImGui cursor key (shared with other ImGui mods) hides the cursor; without it the panel can't be used.
-            if (ImGuiInjection.IsCursorVisible) _sawImGuiCursor = true;
-            else if (_sawImGuiCursor)
-            {
-                Close();
-                return;
-            }
-
-            if (_readOnly) RefreshHostSettings();
-        }
+        if (isOpen && _readOnly)
+            RefreshHostSettings();
 
         BuildView();
     }

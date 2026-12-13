@@ -40,11 +40,15 @@ public sealed class ImGuiMenu
     private int _detailRow = -1;
     private string? _lastError;
 
+    private bool _inputTakenByMenu;
+    private bool _navWasEnabled;
+
     public void Draw(ModConfigurationUI menu)
     {
         try
         {
             var view = menu.View;
+            UpdateInputFlags(view.Open);
             if (view.Open) DrawWindow(menu, view);
             else if (view.Notice.Length > 0) DrawNotice(view);
         }
@@ -56,6 +60,33 @@ public sealed class ImGuiMenu
                 _lastError = e.Message;
                 Plugin.Logger.LogError($"Settings menu failed to draw: {e}");
             }
+        }
+    }
+
+    /// <summary>
+    /// DearImGuiInjection keeps ImGui's mouse off (NoMouse) until its own cursor key is pressed, and that key shows every
+    /// ImGui mod's window, PEAK AIO's included. So while this menu is open it only lifts NoMouse for ImGui and puts it back
+    /// when it closes. The cursor on screen is the game's (from MenuWindow), so ImGui doesn't draw a second one.
+    /// </summary>
+    private void UpdateInputFlags(bool open)
+    {
+        var io = ImGui.GetIO();
+        if (open)
+        {
+            if (!_inputTakenByMenu)
+            {
+                _inputTakenByMenu = true;
+                _navWasEnabled = (io.ConfigFlags & ImGuiConfigFlags.NavEnableKeyboard) != 0;
+            }
+            io.ConfigFlags &= ~ImGuiConfigFlags.NoMouse;
+        }
+        else if (_inputTakenByMenu)
+        {
+            _inputTakenByMenu = false;
+            if (!DearImGuiInjection.DearImGuiInjection.IsCursorVisible)
+                io.ConfigFlags |= ImGuiConfigFlags.NoMouse;
+            if (_navWasEnabled) io.ConfigFlags |= ImGuiConfigFlags.NavEnableKeyboard;
+            else io.ConfigFlags &= ~ImGuiConfigFlags.NavEnableKeyboard;
         }
     }
 
@@ -424,7 +455,7 @@ public sealed class ImGuiMenu
 
         ImGui.Spacing();
         Hint($"{view.MenuKey} or Esc closes this menu. Tab and the arrow keys move between controls, Space changes the focused one, Left and Right move a focused slider.");
-        Hint("The DearImGuiInjection cursor key (Insert by default) also closes it, because without that cursor the menu can't be clicked.");
+        Hint("This menu opens on its own: it doesn't show other mods' ImGui windows.");
     }
 
     // ---------------------------------------------------------------- footer and notice

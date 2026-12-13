@@ -25,7 +25,7 @@ Introducing, "PEAK Unlimited", a mod for PEAK which raises the lobby max player 
 ## Configuration
 - Open the in-game menu with F2 (main menu, or a lobby you host). Every option can be changed there.
 - The menu is drawn with [DearImGuiInjection](https://thunderstore.io/c/peak/p/penswer/DearImGuiInjection/), which is now a required dependency. It is a window you can move and resize, with tabs: Settings (grouped by Lobby, Campfires, Backpacks and luggage, Voice, Experimental), Profiles, Players and Menu.
-- Click, or use Tab and the arrow keys with Space, to change settings. Sliders move with Left/Right when focused. A Reset button appears next to every setting that differs from its default. Hovering or focusing a setting shows its default and when it takes effect. Escape, the menu key or the Close button closes it. The DearImGuiInjection cursor key (Insert by default) also closes it.
+- Click, or use Tab and the arrow keys with Space, to change settings. Sliders move with Left/Right when focused. A Reset button appears next to every setting that differs from its default. Hovering or focusing a setting shows its default and when it takes effect. Escape, the menu key or the Close button closes it. It opens on its own, without the DearImGuiInjection cursor key, so it never shows other mods' ImGui windows.
 - Settings changed from their default are marked with *. The line under the list shows each setting's default, when a change takes effect, and why a setting is locked (for example, food and backpack options can't change mid-run).
 - "Restore defaults" resets everything that isn't locked (press it again within 3 seconds to confirm).
 - The menu key can be rebound from the menu or the configuration file.
