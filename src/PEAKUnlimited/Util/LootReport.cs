@@ -94,7 +94,9 @@ public static class LootReport
         }
 
         float scale = config.ConfigLuggageLootScale.Value;
-        if (scale <= 0f)
+        if (config.CheatLuggageItems > 0)
+            rows.Add(("Luggage loot", $"{config.CheatLuggageItems} more items each (cheat)"));
+        else if (scale <= 0f)
             rows.Add(("Luggage loot", "Vanilla (scaling off)"));
         else if (extraPlayers == 0)
             rows.Add(("Luggage loot", "Vanilla (4 players or fewer)"));

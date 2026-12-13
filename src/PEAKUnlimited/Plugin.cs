@@ -131,7 +131,10 @@ public partial class Plugin : BaseUnityPlugin
             WithNote(Option.Int("Cheat Backpacks", ConfigurationHandler.ConfigCheatExtraBackpacks, 0, 10, disabledReason: () => OnIsland() ?? (ConfigurationHandler.ConfigExtraBackpacks.Value ? null : "turn on Extra Backpacks first"), format: v => v == 0 ? "OFF" : v.ToString()), "Fixed number of backpacks. OFF scales with players"),
             WithNote(Option.Float("Luggage Loot Scaling", ConfigurationHandler.ConfigLuggageLootScale, 0f, 1f, 0.05f,
                 format: v => v <= 0f ? "OFF" : $"{v * 100f:0}%"),
-                "Extra items in luggage for players above 4. 100% = in proportion to the lobby (12 players: 3x). Applies to luggage opened from now on"));
+                "Extra items in luggage for players above 4. 100% = in proportion to the lobby (12 players: 3x). Applies to luggage opened from now on"),
+            WithNote(Option.Int("Cheat Luggage Items", ConfigurationHandler.ConfigCheatLuggageItems, 0, 10,
+                format: v => v == 0 ? "OFF" : $"+{v}"),
+                "Fixed number of extra items in every piece of luggage, even below 5 players. OFF uses Luggage Loot Scaling"));
         AddSection("Voice",
             WithNote(Option.Bool("Voice Fix for 6+ Players", ConfigurationHandler.ConfigVoiceFix),
                 "The game has 4 voice groups; from the 5th other player on, voices share one. Applies to players who load in after the change"));

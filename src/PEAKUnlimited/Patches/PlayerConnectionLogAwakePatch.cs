@@ -43,7 +43,7 @@ public class PlayerConnectionLogAwakePatch
 
             float lootScale = Plugin.ConfigurationHandler.ConfigLuggageLootScale.Value;
             __instance.AddMessage(
-                $"{__instance.GetColorTag(__instance.joinedColor)} Luggage loot scaling: </color>{__instance.GetColorTag(__instance.userColor)} {(lootScale <= 0f ? "Disabled" : $"{lootScale * 100f:0}%")} </color>");
+                $"{__instance.GetColorTag(__instance.joinedColor)} Luggage loot scaling: </color>{__instance.GetColorTag(__instance.userColor)} {(Plugin.ConfigurationHandler.CheatLuggageItems > 0 ? $"+{Plugin.ConfigurationHandler.CheatLuggageItems} items (cheat)" : lootScale <= 0f ? "Disabled" : $"{lootScale * 100f:0}%")} </color>");
 
             isEnabled = "Enabled";
             if (!Plugin.ConfigurationHandler.IsLateMarshmallowsEnabled)

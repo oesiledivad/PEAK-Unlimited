@@ -24,14 +24,24 @@ public class LuggageSpawnItemsPatch
         // RespawnChest is the revive coffin; only real luggage gets extra loot.
         if (__instance is not Luggage || __instance is RespawnChest) return;
 
+        if (spawnSpots == null || spawnSpots.Count == 0) return;
         float scale = Plugin.ConfigurationHandler.ConfigLuggageLootScale.Value;
+        int cheat = Plugin.ConfigurationHandler.CheatLuggageItems;
         int extraPlayers = PhotonNetwork.CurrentRoom == null ? 0 : PhotonNetwork.CurrentRoom.PlayerCount - Plugin.VanillaMaxPlayers;
-        if (scale <= 0f || extraPlayers <= 0 || spawnSpots == null || spawnSpots.Count == 0) return;
 
-        // Vanilla luggage is balanced for 4 players: at scale 1 the loot grows in proportion to the lobby.
-        float extra = spawnSpots.Count * extraPlayers / (float)Plugin.VanillaMaxPlayers * scale;
-        int count = (int)extra;
-        if (Random.Range(0f, 1f) < extra - count) count++;
+        int count;
+        if (cheat > 0)
+        {
+            count = cheat;
+        }
+        else
+        {
+            if (scale <= 0f || extraPlayers <= 0) return;
+            // Vanilla luggage is balanced for 4 players: at scale 1 the loot grows in proportion to the lobby.
+            float extra = spawnSpots.Count * extraPlayers / (float)Plugin.VanillaMaxPlayers * scale;
+            count = (int)extra;
+            if (Random.Range(0f, 1f) < extra - count) count++;
+        }
         if (count <= 0) return;
 
         var spots = new List<Transform>(count);
@@ -60,6 +70,8 @@ public class LuggageSpawnItemsPatch
         __result.AddRange(added);
         LootReport.RecordLuggage(spawnSpots.Count, added.Count, PhotonNetwork.CurrentRoom!.PlayerCount);
         UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info, DebugLogType.LuggageLogic,
-            $"{__instance.name}: {spawnSpots.Count} items plus {added.Count} for {extraPlayers} extra players");
+            cheat > 0
+                ? $"{__instance.name}: {spawnSpots.Count} items plus {added.Count} (Cheat Luggage Items)"
+                : $"{__instance.name}: {spawnSpots.Count} items plus {added.Count} for {extraPlayers} extra players");
     }
 }

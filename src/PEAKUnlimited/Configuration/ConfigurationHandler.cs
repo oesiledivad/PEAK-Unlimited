@@ -24,6 +24,7 @@ public class ConfigurationHandler
     public ConfigEntry<int> ConfigCheatExtraBackpacks;
     public ConfigEntry<float> ConfigBackpacksPerExtraPlayer;
     public ConfigEntry<float> ConfigLuggageLootScale;
+    public ConfigEntry<int> ConfigCheatLuggageItems;
     public ConfigEntry<string> ConfigVisibleLogTypes;
     public ConfigEntry<float> ConfigHotDogChance;
     public ConfigEntry<string> ConfigMenuKey;
@@ -43,6 +44,7 @@ public class ConfigurationHandler
     public bool IsExtraBackpacksEnabled => ConfigExtraBackpacks.Value;
     public string VisibleLogTypes => ConfigVisibleLogTypes.Value;
     public int CheatBackpacks => ConfigCheatExtraBackpacks.Value;
+    public int CheatLuggageItems => ConfigCheatLuggageItems.Value;
     public bool AllScoutsHelicopter => ConfigAllScoutsHelicopter.Value;
     public bool NamePlateFix => ConfigNamePlateFix.Value;
 
@@ -156,6 +158,16 @@ public class ConfigurationHandler
         );
         ConfigLuggageLootScale.Value = Mathf.Clamp(ConfigLuggageLootScale.Value, 0f, 1f);
         Plugin.Logger.LogInfo("ConfigurationHandler: Luggage loot scale: " + ConfigLuggageLootScale.Value);
+
+        ConfigCheatLuggageItems = _config.Bind
+        (
+            "General",
+            "Cheat Luggage Items",
+            0,
+            "(Cheat, disabled by default) Adds this many items to every piece of luggage, whatever the lobby size, instead of Luggage Loot Scaling. Capped at 10."
+        );
+        ConfigCheatLuggageItems.Value = Mathf.Clamp(ConfigCheatLuggageItems.Value, 0, 10);
+        Plugin.Logger.LogInfo("ConfigurationHandler: Cheat luggage items: " + ConfigCheatLuggageItems.Value);
 
         ConfigVisibleLogTypes = _config.Bind(
             "General",
