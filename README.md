@@ -27,6 +27,7 @@ Introducing, "PEAK Unlimited", a mod for PEAK which raises the lobby max player 
 - Settings changed from their default are marked with *. The line under the list shows each setting's default, when a change takes effect, and why a setting is locked (for example, food and backpack options can't change mid-run).
 - "Restore defaults" resets everything that isn't locked (press it again within 3 seconds to confirm).
 - The menu key can be rebound from the menu or the configuration file.
+- Under the settings, the menu lists the players in the lobby: who is host, who runs PEAK Unlimited and which version, and their ping. Ping only shows for players with the mod, because the game doesn't share it otherwise. Players without the mod won't see the fixed end screen.
 - As a guest, the menu key shows the host's settings read-only, if both of you run PEAK Unlimited 4.0 or newer.
 - Configuration file: (steam directory)\PEAK\BepInEx\config\PEAKUnlimited.cfg
 - Extra campfire food (marshmallows and hot dogs) may be turned off (it is on by default).

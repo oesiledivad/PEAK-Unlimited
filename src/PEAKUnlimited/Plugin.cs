@@ -179,6 +179,7 @@ public partial class Plugin : BaseUnityPlugin
         }
 
         HostSettings.Tick(_options);
+        LobbyPlayers.Tick();
 
         #if DEBUG
         // Friend lobby menu prototype, not finished yet.

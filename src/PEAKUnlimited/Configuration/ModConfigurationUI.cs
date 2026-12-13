@@ -66,6 +66,7 @@ public class ModConfigurationUI : MenuWindow
     private GUIStyle _valueStyle = null!, _valueDimStyle = null!;
     private GUIStyle _smallStyle = null!, _infoStyle = null!, _warnStyle = null!;
     private GUIStyle _buttonStyle = null!;
+    private GUIStyle _playersHeaderStyle = null!, _playerNameStyle = null!, _playerModStyle = null!, _playerDimStyle = null!;
     private int _stylesScale = int.MinValue;
 
     private const int Pad = 12;
@@ -510,6 +511,11 @@ public class ModConfigurationUI : MenuWindow
         _infoStyle = new GUIStyle(_smallStyle) { normal = { textColor = TextColor } };
         _warnStyle = new GUIStyle(_smallStyle) { normal = { textColor = WarnColor } };
 
+        _playersHeaderStyle = new GUIStyle(_smallStyle) { fontStyle = FontStyle.Bold, wordWrap = false, alignment = TextAnchor.MiddleLeft, normal = { textColor = TextColor } };
+        _playerNameStyle = new GUIStyle(_smallStyle) { wordWrap = false, clipping = TextClipping.Clip, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(12, 8, 0, 0), normal = { textColor = TextColor } };
+        _playerModStyle = new GUIStyle(_playerNameStyle) { alignment = TextAnchor.MiddleRight, normal = { textColor = AccentColor } };
+        _playerDimStyle = new GUIStyle(_playerModStyle) { normal = { textColor = DimTextColor } };
+
         _buttonStyle = new GUIStyle(GUI.skin.label)
         {
             fontSize = SmallFontSize + 1,
@@ -553,7 +559,14 @@ public class ModConfigurationUI : MenuWindow
         : "PEAK Unlimited  v" + Plugin.Version;
 
     private float _rowsViewHeight;
-    private float RowsContentHeight => RowCount * (RowHeight + 4);
+    private float RowsHeight => RowCount * (RowHeight + 4);
+    private float RowsContentHeight => RowsHeight + PlayersHeight;
+
+    // Lobby player list under the settings, refreshed twice a second.
+    private List<LobbyPlayers.Entry> _players = new();
+    private float _nextPlayersRefresh;
+    private int PlayerLineHeight => SmallFontSize + 10;
+    private float PlayersHeight => 10 + PlayerLineHeight * (1 + Mathf.Max(1, _players.Count));
     private bool RowsNeedScroll() => RowsContentHeight > _rowsViewHeight + 0.5f;
 
     private void OnGUI()
@@ -564,6 +577,12 @@ public class ModConfigurationUI : MenuWindow
         {
             DrawNotice();
             return;
+        }
+
+        if (Event.current.type == EventType.Layout && Time.unscaledTime >= _nextPlayersRefresh)
+        {
+            _players = LobbyPlayers.Snapshot();
+            _nextPlayersRefresh = Time.unscaledTime + 0.5f;
         }
 
         if (Event.current.type == EventType.Repaint)
@@ -627,6 +646,8 @@ public class ModConfigurationUI : MenuWindow
             if (_readOnly) DrawHostRow(i, new Rect(0, i * (RowHeight + 4), rowWidth, RowHeight));
             else DrawRow(i, new Rect(0, i * (RowHeight + 4), rowWidth, RowHeight));
 
+        DrawPlayers(new Rect(0, RowsHeight + 10, rowWidth, PlayersHeight - 10));
+
         if (scrolling)
             GUI.EndScrollView();
         else
@@ -662,6 +683,34 @@ public class ModConfigurationUI : MenuWindow
         {
             _focus = index;
             Activate(index);
+        }
+    }
+
+    private void DrawPlayers(Rect area)
+    {
+        float y = area.y;
+        int max = LobbyPlayers.MaxPlayers;
+        string header = _players.Count == 0 ? "Players" : $"Players  {_players.Count}/{max}";
+        GUI.Label(new Rect(area.x, y, area.width, PlayerLineHeight), header, _playersHeaderStyle);
+        y += PlayerLineHeight;
+
+        if (_players.Count == 0)
+        {
+            GUI.Label(new Rect(area.x, y, area.width, PlayerLineHeight), "Host or join a lobby to see who's in it", _smallStyle);
+            return;
+        }
+
+        foreach (var player in _players)
+        {
+            var line = new Rect(area.x, y, area.width, PlayerLineHeight);
+            string name = player.Name + (player.IsHost ? "  (host)" : "") + (player.IsLocal ? "  (you)" : "");
+            string detail = player.ModVersion == null
+                ? "no PEAK Unlimited"
+                : $"PEAK Unlimited {player.ModVersion}" + (player.Ping >= 0 ? $"  |  {player.Ping} ms" : "");
+
+            GUI.Label(new Rect(line.x, line.y, line.width * 0.55f, line.height), name, _playerNameStyle);
+            GUI.Label(line, detail, player.ModVersion == null ? _playerDimStyle : _playerModStyle);
+            y += PlayerLineHeight;
         }
     }
 
