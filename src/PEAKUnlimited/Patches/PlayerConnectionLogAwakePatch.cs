@@ -30,7 +30,7 @@ public class PlayerConnectionLogAwakePatch
             }
 
             __instance.AddMessage(
-                $"{__instance.GetColorTag(__instance.joinedColor)} Extra marshmallows: </color>{__instance.GetColorTag(__instance.userColor)} {isEnabled} </color>");
+                $"{__instance.GetColorTag(__instance.joinedColor)} Extra campfire food: </color>{__instance.GetColorTag(__instance.userColor)} {isEnabled} </color>");
 
             isEnabled = "Enabled";
             if (!Plugin.ConfigurationHandler.IsExtraBackpacksEnabled)
@@ -48,7 +48,7 @@ public class PlayerConnectionLogAwakePatch
             }
 
             __instance.AddMessage(
-                $"{__instance.GetColorTag(__instance.joinedColor)} Late join marshmallows: </color>{__instance.GetColorTag(__instance.userColor)} {isEnabled} </color>");
+                $"{__instance.GetColorTag(__instance.joinedColor)} Late join campfire food: </color>{__instance.GetColorTag(__instance.userColor)} {isEnabled} </color>");
 
             
             isEnabled = "Enabled";
@@ -62,7 +62,7 @@ public class PlayerConnectionLogAwakePatch
             if (Plugin.ConfigurationHandler.CheatMarshmallows > 0)
             {
                 __instance.AddMessage(
-                    $"{__instance.GetColorTag(__instance.joinedColor)} Cheat marshmallows: </color>{__instance.GetColorTag(__instance.userColor)} {Plugin.ConfigurationHandler.CheatMarshmallows} </color>");
+                    $"{__instance.GetColorTag(__instance.joinedColor)} Cheat campfire food: </color>{__instance.GetColorTag(__instance.userColor)} {Plugin.ConfigurationHandler.CheatMarshmallows} </color>");
             }
             if (Plugin.ConfigurationHandler.CheatBackpacks > 0)
             {

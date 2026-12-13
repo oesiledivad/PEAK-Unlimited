@@ -16,34 +16,59 @@ public class ModConfigurationUI : MenuWindow
     // Escape closes the menu through the game's own window handling.
     public override bool closeOnUICancel => true;
 
+    private enum StatusKind { Info, Warning }
+
     private List<Option> _options = new();
-    private int _selectedIndex;
+
+    // Keyboard focus runs over the rows, then the three buttons under them.
+    private int _focus;
+    private int FocusRestore => _options.Count;
+    private int FocusSmaller => _options.Count + 1;
+    private int FocusLarger => _options.Count + 2;
+    private int FocusCount => _options.Count + 3;
 
     private Option? _bindingTarget;
-    private bool _confirmRestore;
+    private string? _pendingGameKey;
+    private float _confirmRestoreUntil = -1f;
+    private const float ConfirmSeconds = 3f;
 
     private string _status = "";
+    private StatusKind _statusKind;
     private float _statusTime = -100f;
     private const float StatusSeconds = 5f;
 
+    // Short message shown while the menu is closed (e.g. when the menu key is pressed as a guest).
+    private string _notice = "";
+    private float _noticeTime = -100f;
+    private const float NoticeSeconds = 4f;
+
     private Rect _panelRect;
+    private Vector2 _scroll;
+    private bool _scrollToFocus;
     private Vector2 _lastMousePosition;
     private bool _mouseMoved;
+    private float _cachedWidth;
+    private int _cachedWidthFrame = -1;
+
     private Texture2D? _whiteTex;
+    private Texture2D? _buttonTex, _buttonHoverTex, _buttonActiveTex;
     private GUIStyle _titleStyle = null!;
-    private GUIStyle _labelStyle = null!;
-    private GUIStyle _valueStyle = null!;
-    private GUIStyle _smallStyle = null!;
+    private GUIStyle _labelStyle = null!, _labelDimStyle = null!;
+    private GUIStyle _valueStyle = null!, _valueDimStyle = null!;
+    private GUIStyle _smallStyle = null!, _infoStyle = null!, _warnStyle = null!;
     private GUIStyle _buttonStyle = null!;
     private int _stylesScale = int.MinValue;
 
     private const int Pad = 12;
     private const int MinPanelWidth = 480;
 
-    // Palette: all text is at least 4.5:1 against the panel and row backgrounds.
+    // Direction (approved in audit 001): dark panel so it reads over any game scene,
+    // amber accent for the campfire food this mod adds. Every text pair is at least 6.9:1.
     private static readonly Color PanelColor = new(0.07f, 0.08f, 0.10f, 0.94f);
     private static readonly Color RowColor = new(0.15f, 0.16f, 0.19f, 1f);
-    private static readonly Color RowHoverColor = new(0.22f, 0.23f, 0.27f, 1f);
+    private static readonly Color RowSelectedColor = new(0.22f, 0.23f, 0.27f, 1f);
+    private static readonly Color ButtonBorderColor = new(0.45f, 0.47f, 0.50f, 1f);
+    private static readonly Color ButtonActiveColor = new(0.30f, 0.31f, 0.36f, 1f);
     private static readonly Color AccentColor = new(1f, 0.78f, 0.35f, 1f);
     private static readonly Color TextColor = new(0.95f, 0.95f, 0.95f, 1f);
     private static readonly Color DimTextColor = new(0.68f, 0.70f, 0.74f, 1f);
@@ -55,10 +80,17 @@ public class ModConfigurationUI : MenuWindow
         Key.Backspace, Key.Delete, Key.Equals, Key.Minus, Key.NumpadPlus, Key.NumpadMinus
     };
 
+    // Keys PEAK uses for play, checked when the game's own actions aren't enabled while the menu is open.
+    private static readonly Key[] CommonGameKeys =
+    {
+        Key.W, Key.A, Key.S, Key.D, Key.Space, Key.LeftShift, Key.LeftCtrl, Key.E, Key.F, Key.Q, Key.R, Key.C, Key.Z, Key.X,
+        Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9
+    };
+
     private static int ScaleStep => Plugin.ConfigurationHandler?.ConfigMenuScale?.Value ?? 0;
     private int TitleFontSize => 22 + ScaleStep * 2;
     private int OptionFontSize => 16 + ScaleStep * 2;
-    private int SmallFontSize => 13 + ScaleStep * 2;
+    private int SmallFontSize => Mathf.Max(11, 13 + ScaleStep * 2);
     private int RowHeight => OptionFontSize + 16;
 
     private void Awake()
@@ -74,34 +106,42 @@ public class ModConfigurationUI : MenuWindow
     public void Init(List<Option> options)
     {
         _options = options ?? new List<Option>();
-        _selectedIndex = 0;
+        _focus = 0;
     }
 
     public void ToggleMenu()
     {
         if (isOpen)
-        {
             Close();
-            return;
-        }
+        else
+            Open();
+    }
 
-        Open();
-        if (_options.Count > 0 && _options[_selectedIndex].IsDisabled())
-            CycleSelection(1);
+    /// <summary>Shows a short message on screen while the menu is closed.</summary>
+    public void ShowNotice(string message)
+    {
+        _notice = message;
+        _noticeTime = Time.unscaledTime;
     }
 
     public override void OnClose()
     {
         base.OnClose();
         _bindingTarget = null;
-        _confirmRestore = false;
+        _pendingGameKey = null;
+        _confirmRestoreUntil = -1f;
     }
 
-    private void SetStatus(string message)
+    private void SetStatus(string message, StatusKind kind = StatusKind.Info)
     {
         _status = message;
+        _statusKind = kind;
         _statusTime = Time.unscaledTime;
     }
+
+    private bool StatusVisible => !string.IsNullOrEmpty(_status) && Time.unscaledTime - _statusTime < StatusSeconds;
+    private bool ConfirmingRestore => Time.unscaledTime < _confirmRestoreUntil;
+    private Option? FocusedOption => _focus < _options.Count ? _options[_focus] : null;
 
     public override void Update()
     {
@@ -113,20 +153,20 @@ public class ModConfigurationUI : MenuWindow
 
         base.Update();
 
-        if (!isOpen || _options.Count == 0) return;
+        if (!isOpen) return;
 
         var keyboard = Keyboard.current;
         if (keyboard == null) return;
 
         if (keyboard.tabKey.wasPressedThisFrame)
-            CycleSelection(keyboard.shiftKey.isPressed ? -1 : 1);
+            MoveFocus(keyboard.shiftKey.isPressed ? -1 : 1);
         if (keyboard.upArrowKey.wasPressedThisFrame)
-            CycleSelection(-1);
+            MoveFocus(-1);
         if (keyboard.downArrowKey.wasPressedThisFrame)
-            CycleSelection(1);
+            MoveFocus(1);
 
         if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
-            ToggleSelected();
+            Activate(_focus);
 
         if (keyboard.leftArrowKey.wasPressedThisFrame)
             AdjustNumerical(-1);
@@ -134,7 +174,7 @@ public class ModConfigurationUI : MenuWindow
             AdjustNumerical(1);
 
         if (keyboard.backspaceKey.wasPressedThisFrame || keyboard.deleteKey.wasPressedThisFrame)
-            ResetSelected();
+            ResetFocused();
 
         if (keyboard.equalsKey.wasPressedThisFrame || keyboard.numpadPlusKey.wasPressedThisFrame)
             Scale(1);
@@ -148,7 +188,7 @@ public class ModConfigurationUI : MenuWindow
             Vector2 pos = mouse.position.ReadValue();
             Vector2 guiPos = new Vector2(pos.x, Screen.height - pos.y);
             float scroll = mouse.scroll.ReadValue().y;
-            if (scroll != 0f && _panelRect.Contains(guiPos))
+            if (scroll != 0f && _panelRect.Contains(guiPos) && !RowsNeedScroll())
                 AdjustNumerical(scroll > 0f ? 1 : -1);
         }
     }
@@ -163,6 +203,7 @@ public class ModConfigurationUI : MenuWindow
         if (keyboard.escapeKey.wasPressedThisFrame)
         {
             _bindingTarget = null;
+            _pendingGameKey = null;
             SetStatus($"{target.Label} unchanged");
             return;
         }
@@ -171,26 +212,58 @@ public class ModConfigurationUI : MenuWindow
         {
             if (key == null || !key.wasPressedThisFrame) continue;
 
+            string keyName = ConfigurationHandler.KeyName(key.path);
+
             if (System.Array.IndexOf(ReservedKeys, key.keyCode) >= 0)
             {
-                SetStatus($"{ConfigurationHandler.KeyName(key.path)} is used by this menu. Press another key, or Escape to cancel");
+                SetStatus($"{keyName} is used by this menu. Press another key, or Escape to cancel", StatusKind.Warning);
+                return;
+            }
+
+            string path = "<Keyboard>/" + key.name;
+            string? gameUse = GameUseOf(key);
+            if (gameUse != null && _pendingGameKey != path)
+            {
+                _pendingGameKey = path;
+                SetStatus($"{keyName} is also {gameUse}. Press {keyName} again to use it anyway, or another key", StatusKind.Warning);
                 return;
             }
 
             LastRebindFrame = Time.frameCount;
-            target.StringEntry!.Value = "<Keyboard>/" + key.name;
-            Plugin.Logger.LogInfo($"Rebound {target.Label} to {target.StringEntry.Value}");
+            target.StringEntry!.Value = path;
+            Plugin.Logger.LogInfo($"Rebound {target.Label} to {path}");
             SetStatus($"{target.Label} set to {target.DisplayValue()}");
             _bindingTarget = null;
+            _pendingGameKey = null;
             return;
         }
     }
 
-    private void ToggleSelected()
+    /// <summary>Describes what the game uses this key for, or null when it is free.</summary>
+    private static string? GameUseOf(KeyControl key)
     {
-        if (_options.Count == 0) return;
-        var option = _options[_selectedIndex];
-        if (ExplainIfDisabled(option)) return;
+        var menuAction = Plugin.ConfigurationHandler.MenuAction;
+        foreach (var action in InputSystem.ListEnabledActions())
+        {
+            if (action == menuAction) continue;
+            foreach (var control in action.controls)
+            {
+                if (control == key)
+                    return $"the game's \"{action.name}\" key";
+            }
+        }
+
+        return System.Array.IndexOf(CommonGameKeys, key.keyCode) >= 0 ? "a game control key" : null;
+    }
+
+    private void Activate(int index)
+    {
+        if (index == FocusRestore) { RestoreDefaultsPressed(); return; }
+        if (index == FocusSmaller) { Scale(-1); return; }
+        if (index == FocusLarger) { Scale(1); return; }
+
+        var option = FocusedOption;
+        if (option == null || ExplainIfDisabled(option)) return;
 
         switch (option.Type)
         {
@@ -210,6 +283,7 @@ public class ModConfigurationUI : MenuWindow
 
             case Option.OptionType.InputAction:
                 _bindingTarget = option;
+                _pendingGameKey = null;
                 SetStatus("Press a key for the menu. Escape cancels");
                 return;
         }
@@ -219,8 +293,8 @@ public class ModConfigurationUI : MenuWindow
 
     private void AdjustNumerical(int delta)
     {
-        if (_options.Count == 0) return;
-        var option = _options[_selectedIndex];
+        var option = FocusedOption;
+        if (option == null) return;
         if (option.Type != Option.OptionType.Int && option.Type != Option.OptionType.Float) return;
         if (ExplainIfDisabled(option)) return;
 
@@ -240,11 +314,10 @@ public class ModConfigurationUI : MenuWindow
         ReportChange(option);
     }
 
-    private void ResetSelected()
+    private void ResetFocused()
     {
-        if (_options.Count == 0) return;
-        var option = _options[_selectedIndex];
-        if (ExplainIfDisabled(option)) return;
+        var option = FocusedOption;
+        if (option == null || ExplainIfDisabled(option)) return;
         if (option.IsDefault)
         {
             SetStatus($"{option.Label} is already at its default ({option.DisplayValue()})");
@@ -255,8 +328,16 @@ public class ModConfigurationUI : MenuWindow
         ReportChange(option, "reset to");
     }
 
-    private void RestoreDefaults()
+    private void RestoreDefaultsPressed()
     {
+        if (!ConfirmingRestore)
+        {
+            _confirmRestoreUntil = Time.unscaledTime + ConfirmSeconds;
+            SetStatus("Restore every setting to its default? Press again within 3 seconds to confirm", StatusKind.Warning);
+            return;
+        }
+
+        _confirmRestoreUntil = -1f;
         int count = 0, skipped = 0;
         foreach (var option in _options)
         {
@@ -289,21 +370,15 @@ public class ModConfigurationUI : MenuWindow
     {
         string? reason = option.DisabledReason();
         if (reason == null) return false;
-        SetStatus($"{option.Label} is locked: {reason}");
+        SetStatus($"{option.Label} is locked: {reason}", StatusKind.Warning);
         return true;
     }
 
-    private void CycleSelection(int delta)
+    // Locked rows stay focusable so their reason can be read with the keyboard too.
+    private void MoveFocus(int delta)
     {
-        if (_options.Count == 0) return;
-
-        int startIndex = _selectedIndex;
-        do
-        {
-            _selectedIndex = (_selectedIndex + delta + _options.Count) % _options.Count;
-            if (!_options[_selectedIndex].IsDisabled())
-                break;
-        } while (_selectedIndex != startIndex);
+        _focus = (_focus + delta + FocusCount) % FocusCount;
+        _scrollToFocus = true;
     }
 
     private void Scale(int delta)
@@ -319,14 +394,20 @@ public class ModConfigurationUI : MenuWindow
         entry.Value = next;
     }
 
+    private static Texture2D MakeTex(Color color)
+    {
+        var tex = new Texture2D(1, 1);
+        tex.SetPixel(0, 0, color);
+        tex.Apply();
+        return tex;
+    }
+
     private void EnsureStyles()
     {
-        if (_whiteTex == null)
-        {
-            _whiteTex = new Texture2D(1, 1);
-            _whiteTex.SetPixel(0, 0, Color.white);
-            _whiteTex.Apply();
-        }
+        if (_whiteTex == null) _whiteTex = MakeTex(Color.white);
+        if (_buttonTex == null) _buttonTex = MakeTex(RowColor);
+        if (_buttonHoverTex == null) _buttonHoverTex = MakeTex(RowSelectedColor);
+        if (_buttonActiveTex == null) _buttonActiveTex = MakeTex(ButtonActiveColor);
 
         if (_stylesScale == ScaleStep && _titleStyle != null) return;
         _stylesScale = ScaleStep;
@@ -346,6 +427,7 @@ public class ModConfigurationUI : MenuWindow
             padding = new RectOffset(12, 8, 2, 2),
             normal = { textColor = TextColor }
         };
+        _labelDimStyle = new GUIStyle(_labelStyle) { normal = { textColor = DimTextColor } };
 
         _valueStyle = new GUIStyle(_labelStyle)
         {
@@ -354,6 +436,7 @@ public class ModConfigurationUI : MenuWindow
             padding = new RectOffset(8, 12, 2, 2),
             normal = { textColor = AccentColor }
         };
+        _valueDimStyle = new GUIStyle(_valueStyle) { fontStyle = FontStyle.Normal, normal = { textColor = DimTextColor } };
 
         _smallStyle = new GUIStyle(GUI.skin.label)
         {
@@ -362,39 +445,56 @@ public class ModConfigurationUI : MenuWindow
             wordWrap = true,
             normal = { textColor = DimTextColor }
         };
+        _infoStyle = new GUIStyle(_smallStyle) { normal = { textColor = TextColor } };
+        _warnStyle = new GUIStyle(_smallStyle) { normal = { textColor = WarnColor } };
 
-        _buttonStyle = new GUIStyle(GUI.skin.button)
+        _buttonStyle = new GUIStyle(GUI.skin.label)
         {
             fontSize = SmallFontSize + 1,
             alignment = TextAnchor.MiddleCenter,
-            padding = new RectOffset(10, 10, 4, 4)
+            padding = new RectOffset(10, 10, 4, 4),
+            normal = { background = _buttonTex, textColor = TextColor },
+            hover = { background = _buttonHoverTex, textColor = TextColor },
+            active = { background = _buttonActiveTex, textColor = AccentColor }
         };
     }
 
     private string HintText =>
-        $"{Plugin.ConfigurationHandler.MenuKeyName} or Esc: close • Tab/↑↓: move • Enter/click: change • ←/→ or wheel: adjust • Backspace: reset • +/-: size";
+        $"{Plugin.ConfigurationHandler.MenuKeyName} or Esc: close | Tab, Up/Down: move | Enter or click: change | Left/Right or wheel: adjust | Backspace: reset | +/-: size | * changed from default";
 
     private float PanelWidth()
     {
+        if (_cachedWidthFrame == Time.frameCount) return _cachedWidth;
+        _cachedWidthFrame = Time.frameCount;
+
         float width = _titleStyle.CalcSize(new GUIContent(TitleText)).x;
         foreach (var option in _options)
         {
-            float w = _labelStyle.CalcSize(new GUIContent(option.Label)).x
+            float w = _labelStyle.CalcSize(new GUIContent(option.Label + "  *")).x
                       + _valueStyle.CalcSize(new GUIContent(option.DisplayValue() + "  (locked)")).x + 24;
             width = Mathf.Max(width, w);
         }
 
         int min = MinPanelWidth + ScaleStep * 30;
-        return Mathf.Clamp(width + Pad * 2, min, Screen.width - 40);
+        _cachedWidth = Mathf.Clamp(width + Pad * 2, Mathf.Min(min, Screen.width - 40), Screen.width - 40);
+        return _cachedWidth;
     }
 
     private static string TitleText => "PEAK Unlimited  v" + Plugin.Version;
 
+    private float _rowsViewHeight;
+    private float RowsContentHeight => _options.Count * (RowHeight + 4);
+    private bool RowsNeedScroll() => RowsContentHeight > _rowsViewHeight + 0.5f;
+
     private void OnGUI()
     {
-        if (!isOpen) return;
-
         EnsureStyles();
+
+        if (!isOpen)
+        {
+            DrawNotice();
+            return;
+        }
 
         if (Event.current.type == EventType.Repaint)
         {
@@ -405,37 +505,61 @@ public class ModConfigurationUI : MenuWindow
         float width = PanelWidth();
         float inner = width - Pad * 2;
         float titleHeight = _titleStyle.CalcHeight(new GUIContent(TitleText), inner);
-        float rowsHeight = _options.Count * (RowHeight + 4);
 
-        string detail = DetailText();
+        string detail = DetailText(out GUIStyle detailStyle);
         float detailHeight = _smallStyle.CalcHeight(new GUIContent(detail), inner);
         float hintHeight = _smallStyle.CalcHeight(new GUIContent(HintText), inner);
         float buttonHeight = SmallFontSize + 16;
 
-        float height = Pad + titleHeight + 8 + rowsHeight + 6 + detailHeight + 8 + buttonHeight + 8 + hintHeight + Pad;
-        _panelRect = new Rect(20, 20, width, Mathf.Min(height, Screen.height - 40));
+        float fixedHeight = Pad + titleHeight + 8 + 6 + detailHeight + 8 + buttonHeight + 8 + hintHeight + Pad;
+        float maxHeight = Screen.height - 40;
+        _rowsViewHeight = Mathf.Max(RowHeight + 4, Mathf.Min(RowsContentHeight, maxHeight - fixedHeight));
+        _panelRect = new Rect(20, 20, width, fixedHeight + _rowsViewHeight);
 
         Fill(_panelRect, PanelColor);
 
+        float x = _panelRect.x + Pad;
         float y = _panelRect.y + Pad;
-        GUI.Label(new Rect(_panelRect.x + Pad, y, inner, titleHeight), TitleText, _titleStyle);
+        GUI.Label(new Rect(x, y, inner, titleHeight), TitleText, _titleStyle);
         y += titleHeight + 8;
 
-        for (int i = 0; i < _options.Count; i++)
-        {
-            DrawRow(i, new Rect(_panelRect.x + Pad, y, inner, RowHeight));
-            y += RowHeight + 4;
-        }
+        DrawRows(new Rect(x, y, inner, _rowsViewHeight));
+        y += _rowsViewHeight + 6;
 
-        y += 6;
-        var detailStyle = new GUIStyle(_smallStyle) { normal = { textColor = DetailColor() } };
-        GUI.Label(new Rect(_panelRect.x + Pad, y, inner, detailHeight), detail, detailStyle);
+        GUI.Label(new Rect(x, y, inner, detailHeight), detail, detailStyle);
         y += detailHeight + 8;
 
-        DrawButtons(new Rect(_panelRect.x + Pad, y, inner, buttonHeight));
+        DrawButtons(new Rect(x, y, inner, buttonHeight));
         y += buttonHeight + 8;
 
-        GUI.Label(new Rect(_panelRect.x + Pad, y, inner, hintHeight), HintText, _smallStyle);
+        GUI.Label(new Rect(x, y, inner, hintHeight), HintText, _smallStyle);
+    }
+
+    private void DrawRows(Rect view)
+    {
+        bool scrolling = RowsNeedScroll();
+        float rowWidth = scrolling ? view.width - 18 : view.width;
+
+        if (scrolling && _scrollToFocus && _focus < _options.Count)
+        {
+            float top = _focus * (RowHeight + 4);
+            if (top < _scroll.y) _scroll.y = top;
+            else if (top + RowHeight > _scroll.y + view.height) _scroll.y = top + RowHeight - view.height;
+        }
+        _scrollToFocus = false;
+
+        if (scrolling)
+            _scroll = GUI.BeginScrollView(view, _scroll, new Rect(0, 0, rowWidth, RowsContentHeight));
+        else
+            GUI.BeginGroup(view);
+
+        for (int i = 0; i < _options.Count; i++)
+            DrawRow(i, new Rect(0, i * (RowHeight + 4), rowWidth, RowHeight));
+
+        if (scrolling)
+            GUI.EndScrollView();
+        else
+            GUI.EndGroup();
     }
 
     private void DrawRow(int index, Rect rowRect)
@@ -443,75 +567,79 @@ public class ModConfigurationUI : MenuWindow
         var option = _options[index];
         bool disabled = option.IsDisabled();
         bool binding = _bindingTarget == option;
+        bool focused = index == _focus;
         bool hover = rowRect.Contains(Event.current.mousePosition);
 
-        // Hovering selects a row only when the mouse actually moves, so it doesn't fight keyboard navigation.
-        if (hover && !disabled && _mouseMoved)
-            _selectedIndex = index;
+        // Hovering moves focus only when the mouse actually moves, so it doesn't fight keyboard navigation.
+        if (hover && _mouseMoved)
+            _focus = index;
 
-        bool selected = index == _selectedIndex && !disabled;
+        Fill(rowRect, focused ? RowSelectedColor : RowColor);
+        if (focused)
+            Fill(new Rect(rowRect.x, rowRect.y, 4, rowRect.height), disabled ? DimTextColor : AccentColor);
+        else if (hover)
+            Outline(rowRect, DimTextColor);
 
-        Fill(rowRect, selected || hover && !disabled ? RowHoverColor : RowColor);
-        if (selected)
-            Fill(new Rect(rowRect.x, rowRect.y, 4, rowRect.height), AccentColor);
-
-        var labelStyle = _labelStyle;
-        var valueStyle = _valueStyle;
-        if (disabled)
-        {
-            labelStyle = new GUIStyle(_labelStyle) { normal = { textColor = DimTextColor } };
-            valueStyle = new GUIStyle(_valueStyle) { normal = { textColor = DimTextColor }, fontStyle = FontStyle.Normal };
-        }
-
-        string label = option.IsDefault ? option.Label : option.Label + "  •";
-        string value = binding ? "Press a key…" : option.DisplayValue();
+        string label = option.IsDefault ? option.Label : option.Label + "  *";
+        string value = binding ? "Press a key..." : option.DisplayValue();
         if (disabled) value += "  (locked)";
 
-        GUI.Label(rowRect, label, labelStyle);
-        GUI.Label(rowRect, value, valueStyle);
+        GUI.Label(rowRect, label, disabled ? _labelDimStyle : _labelStyle);
+        GUI.Label(rowRect, value, disabled ? _valueDimStyle : _valueStyle);
 
         if (GUI.Button(rowRect, GUIContent.none, GUIStyle.none))
         {
-            _selectedIndex = index;
-            ToggleSelected();
+            _focus = index;
+            Activate(index);
         }
     }
 
     private void DrawButtons(Rect rect)
     {
         float small = rect.height + 8;
-        string restoreText = _confirmRestore ? "Click again to restore defaults" : "Restore defaults";
-        float restoreWidth = _buttonStyle.CalcSize(new GUIContent("Click again to restore defaults")).x;
+        const string confirmText = "Press again to restore";
+        string restoreText = ConfirmingRestore ? confirmText : "Restore defaults";
+        float restoreWidth = _buttonStyle.CalcSize(new GUIContent(confirmText)).x;
 
-        if (GUI.Button(new Rect(rect.x, rect.y, restoreWidth, rect.height), restoreText, _buttonStyle))
-        {
-            if (_confirmRestore)
-            {
-                _confirmRestore = false;
-                RestoreDefaults();
-            }
-            else
-            {
-                _confirmRestore = true;
-                SetStatus("Restore every setting to its default? Click again to confirm");
-            }
-        }
+        var restoreRect = new Rect(rect.x, rect.y, restoreWidth, rect.height);
+        var smallerRect = new Rect(rect.xMax - small * 2 - 4, rect.y, small, rect.height);
+        var largerRect = new Rect(rect.xMax - small, rect.y, small, rect.height);
 
-        if (GUI.Button(new Rect(rect.xMax - small * 2 - 4, rect.y, small, rect.height), "−", _buttonStyle))
-            Scale(-1);
-        if (GUI.Button(new Rect(rect.xMax - small, rect.y, small, rect.height), "+", _buttonStyle))
-            Scale(1);
+        if (GUI.Button(restoreRect, restoreText, _buttonStyle)) { _focus = FocusRestore; Activate(FocusRestore); }
+        if (GUI.Button(smallerRect, "-", _buttonStyle)) { _focus = FocusSmaller; Activate(FocusSmaller); }
+        if (GUI.Button(largerRect, "+", _buttonStyle)) { _focus = FocusLarger; Activate(FocusLarger); }
+
+        Outline(restoreRect, ButtonBorderColor);
+        Outline(smallerRect, ButtonBorderColor);
+        Outline(largerRect, ButtonBorderColor);
+
+        if (_focus == FocusRestore) Outline(restoreRect, AccentColor, 2);
+        if (_focus == FocusSmaller) Outline(smallerRect, AccentColor, 2);
+        if (_focus == FocusLarger) Outline(largerRect, AccentColor, 2);
     }
 
-    private string DetailText()
+    private string DetailText(out GUIStyle style)
     {
-        if (Time.unscaledTime - _statusTime < StatusSeconds && !string.IsNullOrEmpty(_status))
+        if (StatusVisible)
+        {
+            style = _statusKind == StatusKind.Warning ? _warnStyle : _infoStyle;
             return _status;
+        }
 
-        if (_options.Count == 0) return "";
-        var option = _options[_selectedIndex];
+        style = _smallStyle;
+        if (_focus == FocusRestore) return "Resets every setting that isn't locked. Asks you to press again to confirm";
+        if (_focus == FocusSmaller) return "Makes the menu smaller (also the - key)";
+        if (_focus == FocusLarger) return "Makes the menu larger (also the + key)";
+
+        var option = FocusedOption;
+        if (option == null) return "";
+
         string? reason = option.DisabledReason();
-        if (reason != null) return $"{option.Label} is locked: {reason}";
+        if (reason != null)
+        {
+            style = _warnStyle;
+            return $"{option.Label} is locked: {reason}";
+        }
 
         string text = $"Default: {option.DefaultDisplayValue()}";
         if (!string.IsNullOrEmpty(option.ChangeNote))
@@ -519,11 +647,15 @@ public class ModConfigurationUI : MenuWindow
         return text;
     }
 
-    private Color DetailColor()
+    private void DrawNotice()
     {
-        bool showingStatus = Time.unscaledTime - _statusTime < StatusSeconds && !string.IsNullOrEmpty(_status);
-        if (showingStatus) return _status.Contains("locked") || _status.Contains("used by") ? WarnColor : TextColor;
-        return _options.Count > 0 && _options[_selectedIndex].IsDisabled() ? WarnColor : DimTextColor;
+        if (string.IsNullOrEmpty(_notice) || Time.unscaledTime - _noticeTime > NoticeSeconds) return;
+
+        float width = Mathf.Min(_smallStyle.CalcSize(new GUIContent(_notice)).x + Pad * 2, Screen.width - 40);
+        float height = _infoStyle.CalcHeight(new GUIContent(_notice), width - Pad * 2) + Pad;
+        var rect = new Rect(20, 20, width, height);
+        Fill(rect, PanelColor);
+        GUI.Label(new Rect(rect.x + Pad, rect.y + Pad / 2f, width - Pad * 2, height - Pad), _notice, _infoStyle);
     }
 
     private void Fill(Rect rect, Color color)
@@ -534,14 +666,21 @@ public class ModConfigurationUI : MenuWindow
         GUI.color = previous;
     }
 
+    private void Outline(Rect rect, Color color, int thickness = 1)
+    {
+        Fill(new Rect(rect.x, rect.y, rect.width, thickness), color);
+        Fill(new Rect(rect.x, rect.yMax - thickness, rect.width, thickness), color);
+        Fill(new Rect(rect.x, rect.y, thickness, rect.height), color);
+        Fill(new Rect(rect.xMax - thickness, rect.y, thickness, rect.height), color);
+    }
+
     private new void OnDestroy()
     {
         base.OnDestroy();
 
-        if (_whiteTex != null)
+        foreach (var tex in new[] { _whiteTex, _buttonTex, _buttonHoverTex, _buttonActiveTex })
         {
-            Destroy(_whiteTex);
-            _whiteTex = null;
+            if (tex != null) Destroy(tex);
         }
 
         if (Instance == this)

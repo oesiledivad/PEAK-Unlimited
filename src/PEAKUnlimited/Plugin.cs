@@ -114,12 +114,12 @@ public partial class Plugin : BaseUnityPlugin
             WithNote(Option.Int("Max Players", ConfigurationHandler.ConfigMaxPlayers, 1, 30, disabledReason: InLobby), "Applies to the next lobby you host"),
             WithNote(Option.Bool("Extra Backpacks", ConfigurationHandler.ConfigExtraBackpacks, disabledReason: OnIsland), NextRun),
             WithNote(Option.Bool("Extra Campfire Food", ConfigurationHandler.ConfigExtraMarshmallows, disabledReason: OnIsland), NextRun),
-            WithNote(Option.Float("Hot Dog Chance", ConfigurationHandler.ConfigHotDogChance, 0f, 1f, 0.025f, disabledReason: OnIsland, format: v => $"{v * 100f:0.#}%"), "Share of extra campfire food that spawns as hot dogs"),
+            WithNote(Option.Float("Hot Dog Chance", ConfigurationHandler.ConfigHotDogChance, 0f, 1f, 0.025f, disabledReason: OnIsland, format: v => $"{v * 100f:0.#}%"), "Share of all campfire food that spawns as hot dogs instead of marshmallows"),
             WithNote(Option.Bool("Late Join Campfire Food", ConfigurationHandler.ConfigLateMarshmallows, disabledReason: OnIsland), "Adds food for players who join mid-run, removes it when they leave"),
-            WithNote(Option.Bool("Host Locked Kiosk", ConfigurationHandler.ConfigLockKiosk, disabledReason: OnIsland), "Only the host can start the run from the airport kiosk"),
+            WithNote(Option.Bool("Host Only Kiosk", ConfigurationHandler.ConfigLockKiosk, disabledReason: OnIsland), "Only the host can start the run from the airport kiosk"),
             WithNote(Option.Bool("Lobby Details", ConfigurationHandler.ConfigLobbyDetails, disabledReason: OnIsland), "Lists these settings in the join log when the lobby starts"),
-            WithNote(Option.Int("Cheat Campfire Food", ConfigurationHandler.ConfigCheatExtraMarshmallows, 0, 30, disabledReason: OnIsland, format: v => v == 0 ? "OFF" : v.ToString()), "Fixed amount of food at every campfire. OFF uses one per player"),
-            WithNote(Option.Int("Cheat Backpacks", ConfigurationHandler.ConfigCheatExtraBackpacks, 0, 10, disabledReason: OnIsland, format: v => v == 0 ? "OFF" : v.ToString()), "Fixed number of backpacks. OFF scales with players"),
+            WithNote(Option.Int("Cheat Campfire Food", ConfigurationHandler.ConfigCheatExtraMarshmallows, 0, 30, disabledReason: OnIsland, format: v => v == 0 ? "OFF" : v.ToString()), "Fixed amount of food at every campfire, with or without Extra Campfire Food. OFF uses one per player"),
+            WithNote(Option.Int("Cheat Backpacks", ConfigurationHandler.ConfigCheatExtraBackpacks, 0, 10, disabledReason: () => OnIsland() ?? (ConfigurationHandler.ConfigExtraBackpacks.Value ? null : "turn on Extra Backpacks first"), format: v => v == 0 ? "OFF" : v.ToString()), "Fixed number of backpacks. OFF scales with players"),
             WithNote(Option.Bool("Experimental: Fix Voice Chat", ConfigurationHandler.ConfigVoiceFix, disabledReason: InLobby), "Takes effect after restarting the game"),
             WithNote(Option.Bool("Experimental: All Scouts in Helicopter", ConfigurationHandler.ConfigAllScoutsHelicopter, disabledReason: InLobby), "Puts every living scout in the helicopter at the end"),
             Option.InputAction("Menu Key", ConfigurationHandler.ConfigMenuKey)
@@ -141,9 +141,12 @@ public partial class Plugin : BaseUnityPlugin
     {
         if (ConfigurationHandler.MenuAction != null && ConfigurationHandler.MenuAction.WasPerformedThisFrame()
             && Time.frameCount != ModConfigurationUI.LastRebindFrame
-            && ModConfigurationUI.Instance != null && CanOpenMenu())
+            && ModConfigurationUI.Instance != null)
         {
-            ModConfigurationUI.Instance.ToggleMenu();
+            if (CanOpenMenu())
+                ModConfigurationUI.Instance.ToggleMenu();
+            else
+                ModConfigurationUI.Instance.ShowNotice("PEAK Unlimited settings can only be changed by the host, or from the main menu");
         }
 
         #if DEBUG

@@ -23,22 +23,22 @@ public static class PlayerCountChangeUtilities
     {
         if (!GameHandler.IsOnIslandAndInitialized) 
             return;
-        UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Error, DebugLogType.MarshmallowLogic,"We are on the island.");
+        UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info, DebugLogType.MarshmallowLogic,"We are on the island.");
         if (!Plugin.ConfigurationHandler.IsLateMarshmallowsEnabled)
             return;
-        UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Error, DebugLogType.MarshmallowLogic,"Late marshmallows are enabled.");
+        UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info, DebugLogType.MarshmallowLogic,"Late marshmallows are enabled.");
         if (Plugin.CampfireList == null || Plugin.CampfireList.Count == 0) 
             return;
-        UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Error, DebugLogType.MarshmallowLogic,"The campfire list exists and is not empty.");
+        UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info, DebugLogType.MarshmallowLogic,"The campfire list exists and is not empty.");
         Segment segment;
         try
         {
             segment = MapHandler.Instance.GetCurrentSegment();
-            UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Error, DebugLogType.MarshmallowLogic,"Segment found: " + segment);
+            UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info, DebugLogType.MarshmallowLogic,"Segment found: " + segment);
         }
         catch (Exception e)
         {
-            UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Error, DebugLogType.MarshmallowLogic,"Error getting current segment, will refresh all campfires: " + e);
+            UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Warning, DebugLogType.MarshmallowLogic,"Error getting current segment, will refresh all campfires: " + e);
             segment = Segment.Beach;
         }
         if (PhotonNetwork.IsMasterClient && Plugin.ConfigurationHandler.CheatMarshmallows == 0)

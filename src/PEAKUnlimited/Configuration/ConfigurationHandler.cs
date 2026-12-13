@@ -42,7 +42,7 @@ public class ConfigurationHandler
     public bool AllScoutsHelicopter => ConfigAllScoutsHelicopter.Value;
     public bool NamePlateFix => ConfigNamePlateFix.Value;
 
-    public const int MenuScaleMin = -4;
+    public const int MenuScaleMin = -2;
     public const int MenuScaleMax = 8;
 
     /// <summary>Short key name for display, e.g. "&lt;Keyboard&gt;/f2" or "/Keyboard/f2" -> "F2".</summary>
@@ -112,7 +112,7 @@ public class ConfigurationHandler
             "General",
             "HotDogChance",
             0.375f,
-            "Controls the chance of hot dogs being spawned instead of marshmallows for extra players, Range: 0-1"
+            "Chance that each piece of campfire food spawned by the mod is a hot dog instead of a marshmallow. The mod spawns all campfire food, so this applies to every piece. Range: 0-1"
         );
         Plugin.Logger.LogInfo("ConfigurationHandler: Hot dog chance set to: " + ConfigHotDogChance.Value);
         if (ConfigHotDogChance.Value < 0f)
@@ -155,7 +155,7 @@ public class ConfigurationHandler
             "General",
             "Cheat Marshmallows",
             0,
-            "(Cheat, disabled by default) This will set the desired amount of marshmallows to the campfires as a cheat, requires ExtraMarshmallows to be enabled. Capped at 30."
+            "(Cheat, disabled by default) Spawns this many marshmallows and hot dogs at every campfire instead of one per player. Works whether ExtraMarshmallows is on or off. Capped at 30."
         );
         if (ConfigCheatExtraMarshmallows.Value > 30)
         {
@@ -227,7 +227,7 @@ public class ConfigurationHandler
             "Menu",
             "Scale",
             0,
-            "Size of the in-game settings menu, in steps from the default (-4 to 8). Changed with +/- while the menu is open."
+            "Size of the in-game settings menu, in steps from the default (-2 to 8). Changed with +/- while the menu is open."
         );
         ConfigMenuScale.Value = Mathf.Clamp(ConfigMenuScale.Value, MenuScaleMin, MenuScaleMax);
 

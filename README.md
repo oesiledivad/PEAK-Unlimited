@@ -22,12 +22,12 @@ Introducing, "PEAK Unlimited", a mod for PEAK which raises the lobby max player 
 
 ## Configuration
 - Open the in-game menu with F2 (main menu, or a lobby you host). Every option can be changed there.
-- Tab or ↑/↓ moves, Enter or a click changes a setting, ←/→ or the mouse wheel adjusts numbers, Backspace resets the selected setting, +/- resizes the menu, Escape closes it.
-- Settings changed from their default are marked with •. The line under the list shows each setting's default, when a change takes effect, and why a setting is locked (for example, food and backpack options can't change mid-run).
-- "Restore defaults" resets everything that isn't locked (click twice to confirm).
+- Tab or Up/Down moves (rows and the buttons under them), Enter or a click changes a setting, Left/Right or the mouse wheel adjusts numbers, Backspace resets the selected setting, +/- resizes the menu, Escape closes it. If the menu is taller than the screen, the list scrolls.
+- Settings changed from their default are marked with *. The line under the list shows each setting's default, when a change takes effect, and why a setting is locked (for example, food and backpack options can't change mid-run).
+- "Restore defaults" resets everything that isn't locked (press it again within 3 seconds to confirm).
 - The menu key can be rebound from the menu or the configuration file.
 - Configuration file: (steam directory)\PEAK\BepInEx\config\PEAKUnlimited.cfg
-- The extra marshmallows feature may be turned off (it is on by default).
+- Extra campfire food (marshmallows and hot dogs) may be turned off (it is on by default).
 - The default max is 20. Lower it if you know you won't be playing with that many people.
 - Can override the number of marshmallows and backpacks to a fixed value.
 

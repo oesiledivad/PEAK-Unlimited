@@ -12,6 +12,18 @@
 * Log types setting is logged correctly; max players description matches its 1-30 range
 * Friend lobby prototype (Z key) only runs in debug builds
 * Build finds the game in common Steam library folders, accepts -p:PeakDir or PEAK_DIR, and can deploy with -p:Deploy=true
+* The menu scrolls when it doesn't fit the screen; smallest size raised so text stays readable
+* Restore defaults and the size buttons work from the keyboard; locked settings can be focused to read why
+* Pressing the menu key as a guest says why nothing opens
+* Cheat Backpacks is locked until Extra Backpacks is on; hot dog chance and Cheat Marshmallows descriptions corrected
+* Rebinding warns before taking a key the game uses
+* Restore defaults confirmation expires after 3 seconds
+* Same names for campfire food and the kiosk lock in the menu and the join log
+* Normal marshmallow respawn messages are logged as info instead of errors
+
+### 2.7.2 to 4.0.0
+
+* No entries were written for these versions. See the git history from July 2025 to August 2026.
 
 ### 2.7.1
 
