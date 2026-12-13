@@ -65,6 +65,10 @@
         <Reference Include="DearImGuiInjection" Private="false">
             <HintPath>$(PeakDir)/BepInEx/plugins/DearImGuiInjection/DearImGuiInjection.dll</HintPath>
         </Reference>
+        <!-- ImGui.NET takes the Vector2/Vector4 from this copy, not the runtime's; the alias keeps the two apart. -->
+        <Reference Include="System.Numerics.Vectors" Private="false" Aliases="ImGuiVectors">
+            <HintPath>$(PeakDir)/BepInEx/plugins/DearImGuiInjection/System.Numerics.Vectors.dll</HintPath>
+        </Reference>
         <Reference Include="ImGui.NET" Private="false">
             <HintPath>$(PeakDir)/BepInEx/plugins/DearImGuiInjection/ImGui.NET.dll</HintPath>
         </Reference>

@@ -1,9 +1,10 @@
 #nullable enable
+extern alias ImGuiVectors;
 using System;
 using System.Collections.Generic;
 using ImGuiNET;
-using V2 = System.Numerics.Vector2;
-using V4 = System.Numerics.Vector4;
+using V2 = ImGuiVectors::System.Numerics.Vector2;
+using V4 = ImGuiVectors::System.Numerics.Vector4;
 
 namespace PEAKUnlimited.Configuration;
 
