@@ -6,7 +6,7 @@ namespace PEAKUnlimited.Configuration;
 
 public class Option
 {
-    public enum OptionType { Bool, Int, String, InputAction, Float }
+    public enum OptionType { Bool, Int, String, InputAction, Float, Action }
 
     public string Label { get; set; }
     public OptionType Type { get; set; }
@@ -39,13 +39,22 @@ public class Option
     public bool IsDisabled() => DisabledReason() != null;
 
     /// <summary>Personal settings (like the menu key) are not shown to guests.</summary>
-    public bool IsSharedWithGuests => Type != OptionType.InputAction;
+    public bool IsSharedWithGuests => Type != OptionType.InputAction && Type != OptionType.Action && !IsMenuState;
 
-    private ConfigEntryBase? Entry => (ConfigEntryBase?)BoolEntry ?? (ConfigEntryBase?)IntEntry ?? (ConfigEntryBase?)FloatEntry ?? StringEntry;
+    /// <summary>Menu state (like the profile slot) rather than a game setting: not shared, not restored, no "changed" marker.</summary>
+    public bool IsMenuState { get; set; }
 
-    public bool IsDefault => Entry == null || Equals(Entry.BoxedValue, Entry.DefaultValue);
+    private Func<string>? _valueText;
+    private Func<(string Message, bool Warning)>? _run;
 
-    public string DisplayValue() => Entry == null ? "" : _format(Entry.BoxedValue);
+    public ConfigEntryBase? Entry => (ConfigEntryBase?)BoolEntry ?? (ConfigEntryBase?)IntEntry ?? (ConfigEntryBase?)FloatEntry ?? StringEntry;
+
+    public bool IsDefault => IsMenuState || Entry == null || Equals(Entry.BoxedValue, Entry.DefaultValue);
+
+    /// <summary>Runs an Action option and returns the status message.</summary>
+    public (string Message, bool Warning) Run() => _run?.Invoke() ?? ("", false);
+
+    public string DisplayValue() => _valueText != null ? _valueText() : Entry == null ? "" : _format(Entry.BoxedValue);
 
     public string DefaultDisplayValue() => Entry == null ? "" : _format(Entry.DefaultValue);
 
@@ -63,6 +72,16 @@ public class Option
         if (FloatStep > 0f)
             clamped = (float)Math.Round(Math.Round(clamped / FloatStep) * FloatStep, 4);
         FloatEntry.Value = clamped;
+    }
+
+    public static Option Action(string label, Func<string> value, Func<(string Message, bool Warning)> run, Func<string?>? disabledReason = null)
+    {
+        return new Option(label, OptionType.Action)
+        {
+            _valueText = value,
+            _run = run,
+            DisabledReason = disabledReason ?? (() => null)
+        };
     }
 
     public static Option Float(string label, ConfigEntry<float> entry, float min, float max, float step = 0.05f,

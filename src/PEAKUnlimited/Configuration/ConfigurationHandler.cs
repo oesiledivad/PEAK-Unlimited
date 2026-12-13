@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using BepInEx;
 using BepInEx.Configuration;
+using PEAKUnlimited.Configuration;
 using PEAKUnlimited.Util.Debugging;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -29,6 +30,7 @@ public class ConfigurationHandler
     public ConfigEntry<bool> ConfigAllScoutsHelicopter;
     public ConfigEntry<bool> ConfigNamePlateFix;
     public ConfigEntry<int> ConfigMenuScale;
+    public ConfigEntry<int> ConfigProfileSlot;
     
     
     public int MaxPlayers => ConfigMaxPlayers.Value;
@@ -241,6 +243,15 @@ public class ConfigurationHandler
             "Size of the in-game settings menu, in steps from the default (-2 to 8). Changed with +/- while the menu is open."
         );
         ConfigMenuScale.Value = Mathf.Clamp(ConfigMenuScale.Value, MenuScaleMin, MenuScaleMax);
+
+        ConfigProfileSlot = _config.Bind
+        (
+            "Menu",
+            "ProfileSlot",
+            1,
+            "Profile slot selected in the menu (1-3). Profiles are saved next to this file as PEAKUnlimited.profileN.cfg."
+        );
+        ConfigProfileSlot.Value = Mathf.Clamp(ConfigProfileSlot.Value, 1, ProfileStore.SlotCount);
 
 
         

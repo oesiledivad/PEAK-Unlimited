@@ -335,6 +335,11 @@ public class ModConfigurationUI : MenuWindow
                 option.SetFloat(nextFloat > option.MaxFloat + 0.0001f ? option.MinFloat : nextFloat);
                 break;
 
+            case Option.OptionType.Action:
+                var (message, warning) = option.Run();
+                SetStatus(message, warning ? StatusKind.Warning : StatusKind.Info);
+                return;
+
             case Option.OptionType.InputAction:
                 _bindingTarget = option;
                 _pendingGameKey = null;
@@ -731,6 +736,9 @@ public class ModConfigurationUI : MenuWindow
             style = _warnStyle;
             return $"{option.Label} is locked: {reason}";
         }
+
+        if (option.Entry == null || option.IsMenuState)
+            return option.ChangeNote ?? "";
 
         string text = $"Default: {option.DefaultDisplayValue()}";
         if (!string.IsNullOrEmpty(option.ChangeNote))

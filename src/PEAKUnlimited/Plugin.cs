@@ -127,7 +127,15 @@ public partial class Plugin : BaseUnityPlugin
             WithNote(Option.Int("Cheat Backpacks", ConfigurationHandler.ConfigCheatExtraBackpacks, 0, 10, disabledReason: () => OnIsland() ?? (ConfigurationHandler.ConfigExtraBackpacks.Value ? null : "turn on Extra Backpacks first"), format: v => v == 0 ? "OFF" : v.ToString()), "Fixed number of backpacks. OFF scales with players"),
             WithNote(Option.Bool("Experimental: Fix Voice Chat", ConfigurationHandler.ConfigVoiceFix, disabledReason: InLobby), "Takes effect after restarting the game"),
             WithNote(Option.Bool("Experimental: All Scouts in Helicopter", ConfigurationHandler.ConfigAllScoutsHelicopter, disabledReason: InLobby), "Puts every living scout in the helicopter at the end"),
-            Option.InputAction("Menu Key", ConfigurationHandler.ConfigMenuKey)
+            Option.InputAction("Menu Key", ConfigurationHandler.ConfigMenuKey),
+            MenuState(WithNote(Option.Int("Profile", ConfigurationHandler.ConfigProfileSlot, 1, ProfileStore.SlotCount,
+                format: ProfileStore.Describe), "Pick a slot with Left/Right, then save to it or load from it")),
+            WithNote(Option.Action("Save Settings to Profile", () => "", () => ProfileStore.Save(_options, ConfigurationHandler.ConfigProfileSlot.Value)),
+                "Saves every setting except the menu key"),
+            WithNote(Option.Action("Load Settings from Profile", () => "",
+                () => ProfileStore.Load(_options, ConfigurationHandler.ConfigProfileSlot.Value),
+                disabledReason: () => ProfileStore.Exists(ConfigurationHandler.ConfigProfileSlot.Value) ? null : $"profile {ConfigurationHandler.ConfigProfileSlot.Value} is empty"),
+                "Settings that are locked right now are left as they are")
         };
         _modConfigurationUIComponent.Init(_options);
         
@@ -135,6 +143,12 @@ public partial class Plugin : BaseUnityPlugin
         Logger.LogInfo("Debug patches!");
         _harmony.PatchAll(typeof(SteamLobbyAPIPlayerIsInLobbyPatch));
         #endif
+    }
+
+    private static Option MenuState(Option option)
+    {
+        option.IsMenuState = true;
+        return option;
     }
 
     private static Option WithNote(Option option, string note)

@@ -32,6 +32,7 @@ Introducing, "PEAK Unlimited", a mod for PEAK which raises the lobby max player 
 - The default max is 20. Lower it if you know you won't be playing with that many people.
 - Backpacks per Extra Player sets how fast backpacks scale with players above 4 (0.25 = one more per campfire for every 4 extra players).
 - Can override the number of marshmallows and backpacks to a fixed value.
+- Profiles: pick a slot (1-3) in the "Profile" row with Left/Right, then use "Save Settings to Profile" or "Load Settings from Profile". Profiles keep every setting except the menu key, and live in BepInEx\config as PEAKUnlimited.profile1.cfg to profile3.cfg. Loading leaves settings that are locked at that moment unchanged.
 
 ## Building
 Requires the .NET SDK and an installed copy of PEAK. The project finds the game in the usual Steam library folders; if yours is somewhere else, pass it in:

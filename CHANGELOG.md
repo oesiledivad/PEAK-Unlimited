@@ -23,6 +23,7 @@
 * Late-join campfire food keeps the vanilla cap of 4 when Extra Campfire Food is off
 * New setting: Backpacks per Extra Player (default 0.25, the old fixed rate)
 * Guests running the mod can press the menu key to see the host's settings (read-only, updates live)
+* Profiles: save and load your settings in 3 slots from the menu (files PEAKUnlimited.profile1-3.cfg in BepInEx/config)
 
 ### 2.7.2 to 4.0.0
 
