@@ -101,6 +101,9 @@ public partial class Plugin : BaseUnityPlugin
         
         MaxPlayersUpdater.Register();
 
+        //Settings menu: the game's UI behind it ignores clicks while it's open
+        _harmony.PatchAll(typeof(EventSystemUpdatePatch));
+
         //Mod Configuration Menu
         _modUIGameObject = new GameObject("PEAKUnlimitedUI");
         DontDestroyOnLoad(_modUIGameObject);
@@ -120,7 +123,7 @@ public partial class Plugin : BaseUnityPlugin
             WithNote(Option.Float("Hot Dog Chance", ConfigurationHandler.ConfigHotDogChance, 0f, 1f, 0.025f, disabledReason: OnIsland, format: v => $"{v * 100f:0.#}%"), "Share of all campfire food that spawns as hot dogs instead of marshmallows"),
             WithNote(Option.Bool("Late Join Campfire Food", ConfigurationHandler.ConfigLateMarshmallows, disabledReason: OnIsland), "Adds food for players who join mid-run, removes it when they leave"),
             WithNote(Option.Int("Cheat Campfire Food", ConfigurationHandler.ConfigCheatExtraMarshmallows, 0, 30, disabledReason: OnIsland, format: v => v == 0 ? "OFF" : v.ToString()), "Fixed amount of food at every campfire, with or without Extra Campfire Food. OFF uses one per player"));
-        AddSection("Backpacks and luggage",
+        AddSection("Loot",
             WithNote(Option.Bool("Extra Backpacks", ConfigurationHandler.ConfigExtraBackpacks, disabledReason: OnIsland), NextRun),
             WithNote(Option.Float("Backpacks per Extra Player", ConfigurationHandler.ConfigBackpacksPerExtraPlayer, 0f, 1f, 0.05f,
                 disabledReason: () => OnIsland() ?? (ConfigurationHandler.ConfigExtraBackpacks.Value ? null : "turn on Extra Backpacks first"),

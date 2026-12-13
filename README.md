@@ -24,12 +24,12 @@ Introducing, "PEAK Unlimited", a mod for PEAK which raises the lobby max player 
 
 ## Configuration
 - Open the in-game menu with F2 (main menu, or a lobby you host). Every option can be changed there.
-- The menu is drawn with [DearImGuiInjection](https://thunderstore.io/c/peak/p/penswer/DearImGuiInjection/), which is now a required dependency. It is a window you can move and resize, with tabs: Settings (grouped by Lobby, Campfires, Backpacks and luggage, Voice, Experimental), Profiles, Players and Menu.
+- The menu is drawn with [DearImGuiInjection](https://thunderstore.io/c/peak/p/penswer/DearImGuiInjection/), which is now a required dependency. It is a window you can move and resize, with a page list on the left: Lobby, Campfires, Loot, Voice, Experimental, Profiles, Players and Menu. While it is open, the game's menus behind it don't react to clicks.
 - Click, or use Tab and the arrow keys with Space, to change settings. Sliders move with Left/Right when focused. A Reset button appears next to every setting that differs from its default. Hovering or focusing a setting shows its default and when it takes effect. Escape, the menu key or the Close button closes it. It opens on its own, without the DearImGuiInjection cursor key, so it never shows other mods' ImGui windows.
 - Settings changed from their default are marked with *. The line under the list shows each setting's default, when a change takes effect, and why a setting is locked (for example, food and backpack options can't change mid-run).
 - "Restore defaults" resets everything that isn't locked (press it again within 3 seconds to confirm).
 - The menu key can be rebound from the menu or the configuration file.
-- The Players tab lists the players in the lobby: who is host, who runs PEAK Unlimited and which version. Players without the mod won't see the fixed end screen.
+- The Players page lists the players in the lobby: who is host, who runs PEAK Unlimited and which version. Players without the mod won't see the fixed end screen.
 - As a guest, the menu key shows the host's settings read-only, if both of you run PEAK Unlimited 4.0 or newer.
 - Configuration file: (steam directory)\PEAK\BepInEx\config\PEAKUnlimited.cfg
 - Extra campfire food (marshmallows and hot dogs) may be turned off (it is on by default).
@@ -37,7 +37,7 @@ Introducing, "PEAK Unlimited", a mod for PEAK which raises the lobby max player 
 - The default max is 20. Lower it if you know you won't be playing with that many people.
 - Backpacks per Extra Player sets how fast backpacks scale with players above 4 (0.25 = one more per campfire for every 4 extra players).
 - Can override the number of marshmallows and backpacks to a fixed value.
-- Profiles: in the Profiles tab, pick a slot (1-3), then use "Save Settings to Profile" or "Load Settings from Profile". Profiles keep every setting except the menu key, and live in BepInEx\config as PEAKUnlimited.profile1.cfg to profile3.cfg. Loading leaves settings that are locked at that moment unchanged.
+- Profiles: in the Profiles page, pick a slot (1-3), then use "Save Settings to Profile" or "Load Settings from Profile". Profiles keep every setting except the menu key, and live in BepInEx\config as PEAKUnlimited.profile1.cfg to profile3.cfg. Loading leaves settings that are locked at that moment unchanged.
 
 ## Building
 Requires the .NET SDK and an installed copy of PEAK. The project finds the game in the usual Steam library folders; if yours is somewhere else, pass it in:

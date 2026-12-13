@@ -26,6 +26,15 @@ public class ModConfigurationUI : MenuWindow
 
     public override bool closeOnUICancel => true;
 
+    /// <summary>True while the menu is open; the game's UI ignores the mouse then (see EventSystemUpdatePatch).</summary>
+    public static bool BlocksGameUI => Instance != null && Instance.isOpen;
+
+    // MenuWindow hides its panel on close with SetActive(false). By default the panel is this object, which would stop
+    // Update, so the ImGui window would stay on screen after F2 or Escape and notices would never show. An empty
+    // child takes that role instead.
+    private GameObject? _panel;
+    public override GameObject panel => _panel != null ? _panel : gameObject;
+
     private List<Option> _options = new();
     private readonly ConcurrentQueue<Action> _commands = new();
     private readonly ImGuiMenu _renderer = new();
@@ -77,6 +86,8 @@ public class ModConfigurationUI : MenuWindow
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
+        _panel = new GameObject("PEAKUnlimitedMenuPanel");
+        _panel.transform.SetParent(transform, false);
         StartClosed();
         ImGuiInjection.Render += RenderImGui;
     }

@@ -27,6 +27,8 @@ public sealed class ImGuiMenu
     private static readonly V4 Text = new(0.95f, 0.95f, 0.95f, 1f);
     private static readonly V4 Dim = new(0.68f, 0.70f, 0.74f, 1f);
     private static readonly V4 Warn = new(1f, 0.62f, 0.55f, 1f);
+    // Text on the amber of the open page: the panel's own dark, 11.9:1.
+    private static readonly V4 Ink = new(0.07f, 0.08f, 0.10f, 1f);
 
     private const string ProfilesSection = "Profiles";
     private const string MenuSection = "Menu";
@@ -40,6 +42,10 @@ public sealed class ImGuiMenu
 
     private int _detailRow = -1;
     private string? _lastError;
+
+    private const string HostPage = "Host settings";
+    private const string PlayersPage = "Players";
+    private string _page = "";
 
     private bool _inputTakenByMenu;
     private bool _navWasEnabled;
@@ -147,8 +153,9 @@ public sealed class ImGuiMenu
         int styles = PushStyle();
 
         ImGui.SetNextWindowPos(new V2(20, 20), ImGuiCond.FirstUseEver);
-        ImGui.SetNextWindowSize(new V2(560, 620), ImGuiCond.FirstUseEver);
-        ImGui.SetNextWindowSizeConstraints(new V2(420, 320), new V2(4096, 4096));
+        ImGui.SetNextWindowSize(new V2(680, 560), ImGuiCond.FirstUseEver);
+        // Wide enough for the page list and a row of settings side by side.
+        ImGui.SetNextWindowSizeConstraints(new V2(600, 360), new V2(4096, 4096));
 
         bool open = true;
         if (ImGui.Begin(view.Title + "###PEAKUnlimitedSettings", ref open, ImGuiWindowFlags.NoCollapse))
@@ -158,44 +165,37 @@ public sealed class ImGuiMenu
 
             float footer = ImGui.GetTextLineHeightWithSpacing() * 2 + ImGui.GetFrameHeightWithSpacing() + ImGui.GetStyle().ItemSpacing.Y * 3;
 
-            if (ImGui.BeginTabBar("##tabs"))
+            // Pages down the left, one per group of settings, so no page holds everything at once.
+            var pages = Pages(view);
+            if (!pages.Contains(_page)) _page = pages[0];
+
+            float navWidth = 0;
+            foreach (string page in pages)
+                navWidth = Math.Max(navWidth, ImGui.CalcTextSize(PageLabel(view, page)).X);
+            navWidth += ImGui.GetStyle().WindowPadding.X * 2 + 16;
+
+            ImGui.BeginChild("##nav", new V2(navWidth, -footer), true);
+            foreach (string page in pages)
             {
-                if (ImGui.BeginTabItem("Settings"))
-                {
-                    ImGui.BeginChild("##settings", new V2(0, -footer));
-                    if (view.ReadOnly) DrawHostSettings(view);
-                    else DrawRows(menu, view, r => r.Section != ProfilesSection && r.Section != MenuSection, true);
-                    ImGui.EndChild();
-                    ImGui.EndTabItem();
-                }
-
-                if (!view.ReadOnly && ImGui.BeginTabItem("Profiles"))
-                {
-                    ImGui.BeginChild("##profiles", new V2(0, -footer));
-                    DrawProfiles(menu, view);
-                    ImGui.EndChild();
-                    ImGui.EndTabItem();
-                }
-
-                string playersTab = view.Players.Count > 0 ? $"Players ({view.Players.Count})###players" : "Players###players";
-                if (ImGui.BeginTabItem(playersTab))
-                {
-                    ImGui.BeginChild("##players", new V2(0, -footer));
-                    DrawPlayers(view);
-                    ImGui.EndChild();
-                    ImGui.EndTabItem();
-                }
-
-                if (ImGui.BeginTabItem("Menu"))
-                {
-                    ImGui.BeginChild("##menu", new V2(0, -footer));
-                    DrawMenuTab(menu, view);
-                    ImGui.EndChild();
-                    ImGui.EndTabItem();
-                }
-
-                ImGui.EndTabBar();
+                if (NavItem(PageLabel(view, page) + "###page" + page, page == _page))
+                    _page = page;
             }
+            ImGui.EndChild();
+
+            ImGui.SameLine();
+            ImGui.BeginChild("##page", new V2(0, -footer), true);
+            switch (_page)
+            {
+                case HostPage: DrawHostSettings(view); break;
+                case ProfilesSection: DrawProfiles(menu, view); break;
+                case PlayersPage: DrawPlayers(view); break;
+                case MenuSection: DrawMenuTab(menu, view); break;
+                default:
+                    string section = _page;
+                    DrawRows(menu, view, r => r.Section == section, false);
+                    break;
+            }
+            ImGui.EndChild();
 
             DrawFooter(menu, view);
         }
@@ -205,6 +205,42 @@ public sealed class ImGuiMenu
         ImGui.PopStyleColor(colors);
 
         if (!open) menu.Enqueue(menu.CloseFromRenderer);
+    }
+
+    private static List<string> Pages(MenuView view)
+    {
+        var pages = new List<string>();
+        if (view.ReadOnly) pages.Add(HostPage);
+        else
+        {
+            foreach (var row in view.Rows)
+            {
+                if (row.Section != ProfilesSection && row.Section != MenuSection && !pages.Contains(row.Section))
+                    pages.Add(row.Section);
+            }
+            pages.Add(ProfilesSection);
+        }
+        pages.Add(PlayersPage);
+        pages.Add(MenuSection);
+        return pages;
+    }
+
+    private static string PageLabel(MenuView view, string page) =>
+        page == PlayersPage && view.Players.Count > 0 ? $"Players ({view.Players.Count})" : page;
+
+    /// <summary>A page in the left column. The open page is amber with dark text, the mod's one accent.</summary>
+    private static bool NavItem(string label, bool selected)
+    {
+        if (selected)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Header, Accent);
+            ImGui.PushStyleColor(ImGuiCol.HeaderHovered, AccentHover);
+            ImGui.PushStyleColor(ImGuiCol.HeaderActive, Accent);
+            ImGui.PushStyleColor(ImGuiCol.Text, Ink);
+        }
+        bool clicked = ImGui.Selectable(label, selected);
+        if (selected) ImGui.PopStyleColor(4);
+        return clicked;
     }
 
     // ---------------------------------------------------------------- settings rows
