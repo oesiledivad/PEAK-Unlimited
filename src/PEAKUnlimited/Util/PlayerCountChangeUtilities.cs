@@ -9,6 +9,7 @@ public static class PlayerCountChangeUtilities
 {
     public static void ForgetCampfiresAndMarshmallows()
     {
+        LootReport.Reset();
         if (Plugin.Marshmallows != null)
         {
             Plugin.Marshmallows.Clear();

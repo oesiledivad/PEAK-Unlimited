@@ -1,5 +1,6 @@
 ### Unreleased
 
+* Loot page shows the food, backpacks and luggage loot each campfire and piece of luggage gets at the lobby's size, and what the host spawned this run
 * The settings menu is now drawn with DearImGuiInjection (new dependency): a movable, resizable window with a page list (Lobby, Campfires, Loot, Voice, Experimental, Profiles, Players, Menu) that blocks clicks to the game behind it, checkboxes and sliders, a Reset button per changed setting, and text size in the Menu tab
 * Settings menu overhaul: readable colours, value column, • marks settings changed from default
 * Status line: shows what each change did, when it takes effect, and why a setting is locked

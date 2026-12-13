@@ -13,6 +13,7 @@ public class EndScreenNextPatch
         if (PhotonNetwork.IsMasterClient)
         {
             Plugin.CampfireList.Clear();
+            PEAKUnlimited.Util.LootReport.Reset();
             Singleton<PeakHandler>.Instance.EndScreenComplete();
         }
     }

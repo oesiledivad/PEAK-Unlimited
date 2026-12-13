@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BepInEx.Logging;
 using HarmonyLib;
 using Photon.Pun;
+using PEAKUnlimited.Util;
 using PEAKUnlimited.Util.Debugging;
 using UnityEngine;
 
@@ -57,6 +58,7 @@ public class LuggageSpawnItemsPatch
         }
 
         __result.AddRange(added);
+        LootReport.RecordLuggage(spawnSpots.Count, added.Count, PhotonNetwork.CurrentRoom!.PlayerCount);
         UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info, DebugLogType.LuggageLogic,
             $"{__instance.name}: {spawnSpots.Count} items plus {added.Count} for {extraPlayers} extra players");
     }

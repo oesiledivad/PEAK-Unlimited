@@ -434,9 +434,34 @@ public class ModConfigurationUI : MenuWindow
         {
             for (int i = 0; i < _options.Count; i++)
                 view.Rows.Add(BuildRow(i, _options[i]));
+            BuildLoot(view);
         }
 
         _view = view;
+    }
+
+    private static void BuildLoot(MenuView view)
+    {
+        // In a lobby the preview follows the players who are there; outside one it shows a full lobby.
+        bool live = PhotonNetwork.InRoom && PhotonNetwork.CurrentRoom != null;
+        view.LootPlayersAreLive = live;
+        view.LootPlayers = live ? PhotonNetwork.CurrentRoom!.PlayerCount : Plugin.ConfigurationHandler.MaxPlayers;
+        view.LootPreview = LootReport.Preview(view.LootPlayers);
+        view.LootGuest = live && !PhotonNetwork.IsMasterClient;
+
+        if (LootReport.Campfires > 0)
+        {
+            view.LootSpawned.Add(("Campfires", LootReport.Campfires.ToString()));
+            view.LootSpawned.Add(("Food at campfires", LootReport.CampfireFood.ToString()));
+            view.LootSpawned.Add(("Extra backpacks", LootReport.ExtraBackpacks.ToString()));
+            view.LootSpawned.Add(("Last campfire", LootReport.LastCampfire));
+        }
+        if (LootReport.Luggage > 0)
+        {
+            view.LootSpawned.Add(("Luggage with extra loot", LootReport.Luggage.ToString()));
+            view.LootSpawned.Add(("Extra luggage items", LootReport.LuggageExtraItems.ToString()));
+            view.LootSpawned.Add(("Last luggage", LootReport.LastLuggage));
+        }
     }
 
     private MenuView.Row BuildRow(int index, Option option)

@@ -32,6 +32,7 @@ public sealed class ImGuiMenu
 
     private const string ProfilesSection = "Profiles";
     private const string MenuSection = "Menu";
+    private const string LootSection = "Loot";
 
     // A slider or checkbox keeps showing the value it was set to until the main thread's next view has it,
     // so it doesn't flick back for a frame.
@@ -193,6 +194,7 @@ public sealed class ImGuiMenu
                 default:
                     string section = _page;
                     DrawRows(menu, view, r => r.Section == section, false);
+                    if (section == LootSection) DrawLootReport(view);
                     break;
             }
             ImGui.EndChild();
@@ -438,6 +440,42 @@ public sealed class ImGuiMenu
             ImGui.TextUnformatted(label);
             ImGui.TableNextColumn();
             ImGui.TextColored(Accent, value);
+        }
+        ImGui.EndTable();
+    }
+
+    private static void DrawLootReport(MenuView view)
+    {
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+        string who = view.LootPlayersAreLive ? "this lobby" : "a full lobby";
+        ImGui.TextUnformatted($"With {view.LootPlayers} players ({who})");
+        Hint("Vanilla loot is balanced for 4. These numbers follow the settings above as you change them.");
+        PairTable("##lootPreview", view.LootPreview);
+
+        ImGui.Spacing();
+        ImGui.TextUnformatted("Spawned this run");
+        if (view.LootGuest)
+            Hint("Only the host spawns loot, so this stays empty while you're a guest.");
+        else if (view.LootSpawned.Count == 0)
+            Hint("Nothing yet. Campfires add their food and backpacks when they load, and luggage adds its extra items when it's opened.");
+        else
+            PairTable("##lootSpawned", view.LootSpawned);
+    }
+
+    private static void PairTable(string id, List<(string Label, string Value)> rows)
+    {
+        if (!ImGui.BeginTable(id, 2, ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.RowBg)) return;
+        ImGui.TableSetupColumn("Item", ImGuiTableColumnFlags.WidthStretch, 0.4f);
+        ImGui.TableSetupColumn("Value", ImGuiTableColumnFlags.WidthStretch, 0.6f);
+        foreach (var (label, value) in rows)
+        {
+            ImGui.TableNextRow();
+            ImGui.TableNextColumn();
+            ImGui.TextUnformatted(label);
+            ImGui.TableNextColumn();
+            ImGui.TextWrapped(value);
         }
         ImGui.EndTable();
     }

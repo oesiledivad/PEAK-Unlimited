@@ -39,6 +39,13 @@ public sealed class MenuView
     public int MaxPlayers;
     public bool InRoom;
 
+    // The Loot page: what each campfire and piece of luggage gets at this lobby size, and what this run spawned.
+    public int LootPlayers;
+    public bool LootPlayersAreLive;
+    public List<(string Label, string Value)> LootPreview = new();
+    public List<(string Label, string Value)> LootSpawned = new();
+    public bool LootGuest;
+
     public string Status = "";
     public bool StatusWarning;
     public string Notice = "";

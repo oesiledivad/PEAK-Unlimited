@@ -2,6 +2,7 @@ using System;
 using BepInEx.Logging;
 using HarmonyLib;
 using PEAKUnlimited.Model.GameInfo;
+using PEAKUnlimited.Util;
 using PEAKUnlimited.Util.Debugging;
 using Photon.Pun;
 using UnityEngine;
@@ -37,6 +38,7 @@ public class CampfireAwakePatch
             return;
         }
         Plugin.CampfireList.Add(__instance);
+        LootReport.RecordCampfire(PhotonNetwork.CurrentRoom.PlayerCount);
         if (Plugin.ConfigurationHandler.IsExtraBackpacksEnabled)
         {
             AddBackpacks(__instance);
@@ -56,6 +58,7 @@ public class CampfireAwakePatch
             int amountOfMarshmallowsToSpawn = Utility.FoodPerCampfire(PhotonNetwork.CurrentRoom.PlayerCount);
             UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info,DebugLogType.MarshmallowLogic,$"Will spawn {amountOfMarshmallowsToSpawn} marshmallows for {PhotonNetwork.CurrentRoom.PlayerCount} people!");
             Utility.SpawnMarshmallows(amountOfMarshmallowsToSpawn, __instance);
+            LootReport.RecordFood(amountOfMarshmallowsToSpawn);
         }
     }
 
@@ -95,6 +98,7 @@ public class CampfireAwakePatch
         }
 
         UnlimitedLogger.GetInstance().DebugMessage(LogLevel.Info,DebugLogType.BackpackLogic,"Backpacks enabled = " + number);
+        LootReport.RecordBackpacks(number);
         if (number > 0)
         {
             foreach (Vector3 position in Utility.GetEvenlySpacedPointsAroundCampfire(number, 3.3f, 3.7f,
@@ -132,6 +136,7 @@ public class CampfireAwakePatch
         if (instance.nameOverride == "NAME_PORTABLE STOVE")
             yield break;
 
+        LootReport.RecordCampfire(PhotonNetwork.CurrentRoom.PlayerCount);
         if (Plugin.ConfigurationHandler.IsExtraBackpacksEnabled)
         {
             AddBackpacks(instance);
