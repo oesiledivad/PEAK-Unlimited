@@ -23,6 +23,7 @@ using UnityEngine.UI;
 namespace PEAKUnlimited;
 
 [BepInAutoPlugin]
+[BepInDependency("iDeathHD.DearImGuiInjection")]
 public partial class Plugin : BaseUnityPlugin
 {
     internal new static ManualLogSource Logger;
@@ -107,44 +108,58 @@ public partial class Plugin : BaseUnityPlugin
         string? InLobby() => PhotonNetwork.InRoom ? "leave the lobby to change this" : null;
         string? OnIsland() => PhotonNetwork.InRoom && GameHandler.IsOnIsland ? "can't be changed during a run" : null;
         const string NextRun = "Applies from the next run";
-        _options = new List<Option>
-        {
+        _options = new List<Option>();
+        AddSection("Lobby",
             WithNote(Option.Int("Max Players", ConfigurationHandler.ConfigMaxPlayers, 1, 30,
                 format: v => MaxPlayersUpdater.CurrentLimit is int limit && limit != v ? $"{v} (lobby: {limit})" : v.ToString()),
                 "In a lobby you host it applies right away, but never below the players already in it"),
+            WithNote(Option.Bool("Host Only Kiosk", ConfigurationHandler.ConfigLockKiosk, disabledReason: OnIsland), "Only the host can start the run from the airport kiosk"),
+            WithNote(Option.Bool("Lobby Details", ConfigurationHandler.ConfigLobbyDetails, disabledReason: OnIsland), "Lists these settings in the join log when the lobby starts"));
+        AddSection("Campfires",
+            WithNote(Option.Bool("Extra Campfire Food", ConfigurationHandler.ConfigExtraMarshmallows, disabledReason: OnIsland), NextRun),
+            WithNote(Option.Float("Hot Dog Chance", ConfigurationHandler.ConfigHotDogChance, 0f, 1f, 0.025f, disabledReason: OnIsland, format: v => $"{v * 100f:0.#}%"), "Share of all campfire food that spawns as hot dogs instead of marshmallows"),
+            WithNote(Option.Bool("Late Join Campfire Food", ConfigurationHandler.ConfigLateMarshmallows, disabledReason: OnIsland), "Adds food for players who join mid-run, removes it when they leave"),
+            WithNote(Option.Int("Cheat Campfire Food", ConfigurationHandler.ConfigCheatExtraMarshmallows, 0, 30, disabledReason: OnIsland, format: v => v == 0 ? "OFF" : v.ToString()), "Fixed amount of food at every campfire, with or without Extra Campfire Food. OFF uses one per player"));
+        AddSection("Backpacks and luggage",
             WithNote(Option.Bool("Extra Backpacks", ConfigurationHandler.ConfigExtraBackpacks, disabledReason: OnIsland), NextRun),
             WithNote(Option.Float("Backpacks per Extra Player", ConfigurationHandler.ConfigBackpacksPerExtraPlayer, 0f, 1f, 0.05f,
                 disabledReason: () => OnIsland() ?? (ConfigurationHandler.ConfigExtraBackpacks.Value ? null : "turn on Extra Backpacks first"),
                 format: v => v.ToString("0.00")), "Per campfire, for each player above 4. 0.25 = one more for every 4 extra players. Cheat Backpacks overrides it"),
+            WithNote(Option.Int("Cheat Backpacks", ConfigurationHandler.ConfigCheatExtraBackpacks, 0, 10, disabledReason: () => OnIsland() ?? (ConfigurationHandler.ConfigExtraBackpacks.Value ? null : "turn on Extra Backpacks first"), format: v => v == 0 ? "OFF" : v.ToString()), "Fixed number of backpacks. OFF scales with players"),
             WithNote(Option.Float("Luggage Loot Scaling", ConfigurationHandler.ConfigLuggageLootScale, 0f, 1f, 0.05f,
                 format: v => v <= 0f ? "OFF" : $"{v * 100f:0}%"),
-                "Extra items in luggage for players above 4. 100% = in proportion to the lobby (12 players: 3x). Applies to luggage opened from now on"),
-            WithNote(Option.Bool("Extra Campfire Food", ConfigurationHandler.ConfigExtraMarshmallows, disabledReason: OnIsland), NextRun),
-            WithNote(Option.Float("Hot Dog Chance", ConfigurationHandler.ConfigHotDogChance, 0f, 1f, 0.025f, disabledReason: OnIsland, format: v => $"{v * 100f:0.#}%"), "Share of all campfire food that spawns as hot dogs instead of marshmallows"),
-            WithNote(Option.Bool("Late Join Campfire Food", ConfigurationHandler.ConfigLateMarshmallows, disabledReason: OnIsland), "Adds food for players who join mid-run, removes it when they leave"),
-            WithNote(Option.Bool("Host Only Kiosk", ConfigurationHandler.ConfigLockKiosk, disabledReason: OnIsland), "Only the host can start the run from the airport kiosk"),
-            WithNote(Option.Bool("Lobby Details", ConfigurationHandler.ConfigLobbyDetails, disabledReason: OnIsland), "Lists these settings in the join log when the lobby starts"),
-            WithNote(Option.Int("Cheat Campfire Food", ConfigurationHandler.ConfigCheatExtraMarshmallows, 0, 30, disabledReason: OnIsland, format: v => v == 0 ? "OFF" : v.ToString()), "Fixed amount of food at every campfire, with or without Extra Campfire Food. OFF uses one per player"),
-            WithNote(Option.Int("Cheat Backpacks", ConfigurationHandler.ConfigCheatExtraBackpacks, 0, 10, disabledReason: () => OnIsland() ?? (ConfigurationHandler.ConfigExtraBackpacks.Value ? null : "turn on Extra Backpacks first"), format: v => v == 0 ? "OFF" : v.ToString()), "Fixed number of backpacks. OFF scales with players"),
+                "Extra items in luggage for players above 4. 100% = in proportion to the lobby (12 players: 3x). Applies to luggage opened from now on"));
+        AddSection("Voice",
             WithNote(Option.Bool("Voice Fix for 6+ Players", ConfigurationHandler.ConfigVoiceFix),
-                "The game has 4 voice groups; from the 5th other player on, voices share one. Applies to players who load in after the change"),
-            WithNote(Option.Bool("Experimental: All Scouts in Helicopter", ConfigurationHandler.ConfigAllScoutsHelicopter, disabledReason: InLobby), "Puts every living scout in the helicopter at the end"),
-            Option.InputAction("Menu Key", ConfigurationHandler.ConfigMenuKey),
+                "The game has 4 voice groups; from the 5th other player on, voices share one. Applies to players who load in after the change"));
+        AddSection("Experimental",
+            WithNote(Option.Bool("All Scouts in Helicopter", ConfigurationHandler.ConfigAllScoutsHelicopter, disabledReason: InLobby), "Puts every living scout in the helicopter at the end"));
+        AddSection("Profiles",
             MenuState(WithNote(Option.Int("Profile", ConfigurationHandler.ConfigProfileSlot, 1, ProfileStore.SlotCount,
-                format: ProfileStore.Describe), "Pick a slot with Left/Right, then save to it or load from it")),
+                format: ProfileStore.Describe), "Pick a slot, then save to it or load from it")),
             WithNote(Option.Action("Save Settings to Profile", () => "", () => ProfileStore.Save(_options, ConfigurationHandler.ConfigProfileSlot.Value)),
                 "Saves every setting except the menu key"),
             WithNote(Option.Action("Load Settings from Profile", () => "",
                 () => ProfileStore.Load(_options, ConfigurationHandler.ConfigProfileSlot.Value),
                 disabledReason: () => ProfileStore.Exists(ConfigurationHandler.ConfigProfileSlot.Value) ? null : $"profile {ConfigurationHandler.ConfigProfileSlot.Value} is empty"),
-                "Settings that are locked right now are left as they are")
-        };
+                "Settings that are locked right now are left as they are"));
+        AddSection("Menu",
+            Option.InputAction("Menu Key", ConfigurationHandler.ConfigMenuKey));
         _modConfigurationUIComponent.Init(_options);
         
         #if DEBUG
         Logger.LogInfo("Debug patches!");
         _harmony.PatchAll(typeof(SteamLobbyAPIPlayerIsInLobbyPatch));
         #endif
+    }
+
+    private void AddSection(string section, params Option[] options)
+    {
+        foreach (var option in options)
+        {
+            option.Section = section;
+            _options.Add(option);
+        }
     }
 
     private static Option MenuState(Option option)

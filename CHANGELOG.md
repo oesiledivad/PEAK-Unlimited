@@ -1,5 +1,6 @@
 ### Unreleased
 
+* The settings menu is now drawn with DearImGuiInjection (new dependency): a movable, resizable window with tabs (Settings, Profiles, Players, Menu), settings grouped by topic, checkboxes and sliders, a Reset button per changed setting, and text size in the Menu tab
 * Settings menu overhaul: readable colours, value column, • marks settings changed from default
 * Status line: shows what each change did, when it takes effect, and why a setting is locked
 * Backspace resets the selected setting; "Restore defaults" button (click twice to confirm)

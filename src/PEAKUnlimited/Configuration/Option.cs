@@ -9,6 +9,8 @@ public class Option
     public enum OptionType { Bool, Int, String, InputAction, Float, Action }
 
     public string Label { get; set; }
+    /// <summary>Heading the option is listed under in the menu.</summary>
+    public string Section { get; set; } = "";
     public OptionType Type { get; set; }
     public ConfigEntry<bool>? BoolEntry { get; set; }
     public ConfigEntry<int>? IntEntry { get; set; }
@@ -57,6 +59,9 @@ public class Option
     public string DisplayValue() => _valueText != null ? _valueText() : Entry == null ? "" : _format(Entry.BoxedValue);
 
     public string DefaultDisplayValue() => Entry == null ? "" : _format(Entry.DefaultValue);
+
+    /// <summary>Display text for any value of this option's type, e.g. each position of a slider.</summary>
+    public string FormatValue(object value) => _format(value);
 
     public void ResetToDefault()
     {
