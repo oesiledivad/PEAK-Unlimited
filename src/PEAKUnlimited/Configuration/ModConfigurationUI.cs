@@ -26,6 +26,9 @@ public class ModConfigurationUI : MenuWindow
 
     public override bool closeOnUICancel => true;
 
+    // MenuWindow.Start opens the window when this is true. Only the menu key opens this one.
+    public override bool openOnStart => false;
+
     /// <summary>True while the menu is open; the game's UI ignores the mouse then (see EventSystemUpdatePatch).</summary>
     public static bool BlocksGameUI => Instance != null && Instance.isOpen;
 
